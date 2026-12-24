@@ -1,13 +1,13 @@
 /**
  * ============================================================================
  * PORTAL ASISTEN PENCARIAN CEPAT - SDN LAYUNGSARI 2
- * Logika Antarmuka Publik & Utilitas UI Bersama - File: app-public.js (v1.1.0)
+ * Logika Antarmuka Publik & Utilitas UI Bersama - File: app-public.js (v1.2.0)
  * ============================================================================
- * Pembaruan v1.1.0:
- * - Buka Portal & WhatsApp selalu di tab baru (tidak pernah menimpa halaman)
- * - Teks berjalan (marquee) halus pada pita pengumuman "Sedang Berlangsung"
- * - Dukungan kalimat Bubble Maskot kustom + sapaan waktu otomatis (Pagi/Siang/Sore/Malam)
- * - Pembaruan Logo Sekolah di header & Favicon dinamis untuk laptop & smartphone
+ * Pembaruan v1.2.0:
+ * - Pengelola tirai loading profesional (blur curtain + rotasi kalimat unik)
+ * - Pra-muat gambar maskot & logo sebelum tirai dibuka agar tampilan langsung utuh
+ * - Pembukaan instan dari cache lokal + sinkronisasi senyap di latar belakang
+ * - Mempertahankan seluruh fitur v1.1.0 (tab baru, marquee, bubble, logo/favicon)
  * ============================================================================
  */
 
@@ -29,6 +29,13 @@
       'Tautan bertanda gembok khusus untuk Bapak/Ibu Guru SDN LAYUNGSARI 2.'
     ].join('\n')
   };
+
+  const LOADER_MESSAGES = [
+    'Sebentar ya, asistennya lagi dipanggil nih...',
+    'Lagi merapikan daftar layanan sekolah...',
+    'Menyiapkan maskot dan info terbaru...',
+    'Hampir siap, ruang portal sedang dibuka...'
+  ];
 
   /* ==========================================================================
    * 1. KOLEKSI IKON SVG & UTILITAS BERSAMA (DIPAKAI JUGA OLEH app-admin.js)
@@ -184,6 +191,12 @@
       bubble_ketuk: DEFAULT_BUBBLE_SETTINGS.bubble_ketuk
     },
     defaultFaviconHref: '',
+    // State Tirai Loading Profesional
+    loaderActive: true,
+    loaderStartedAt: Date.now(),
+    loaderMsgIndex: 0,
+    loaderMsgTimer: null,
+    // Data Portal
     announcements: [],
     activeAnnouncements: [],
     announcementIndex: 0,
@@ -215,6 +228,11 @@
   const dom = {};
 
   function cacheDom() {
+    dom.portalLoader = document.getElementById('portalLoader');
+    dom.loaderSchoolName = document.getElementById('loaderSchoolName');
+    dom.loaderMessage = document.getElementById('loaderMessage');
+    dom.publicView = document.getElementById('publicView');
+
     dom.dynamicFavicon = document.getElementById('dynamicFavicon');
     dom.dynamicShortcutIcon = document.getElementById('dynamicShortcutIcon');
     dom.dynamicAppleIcon = document.getElementById('dynamicAppleIcon');
@@ -279,8 +297,109 @@
   }
 
   /* ==========================================================================
-   * 4. PEMUATAN DATA (INSTAN DARI CACHE + SINKRONISASI SERVER)
+   * 4. TIRAI LOADING PROFESIONAL & PEMUATAN DATA SUPER CEPAT
    * ========================================================================== */
+
+  function startLoaderMessages() {
+    state.loaderStartedAt = Date.now();
+    if (!dom.loaderMessage) return;
+
+    if (dom.loaderSchoolName) {
+      dom.loaderSchoolName.textContent = state.settings.nama_instansi || CFG.APP_NAME || 'SDN LAYUNGSARI 2';
+    }
+    dom.loaderMessage.textContent = LOADER_MESSAGES[0];
+
+    if (state.loaderMsgTimer) {
+      window.clearInterval(state.loaderMsgTimer);
+    }
+
+    state.loaderMsgTimer = window.setInterval(function () {
+      if (!state.loaderActive || !dom.loaderMessage) return;
+      state.loaderMsgIndex = (state.loaderMsgIndex + 1) % LOADER_MESSAGES.length;
+      dom.loaderMessage.classList.add('is-swapping');
+
+      window.setTimeout(function () {
+        if (!state.loaderActive || !dom.loaderMessage) return;
+        dom.loaderMessage.textContent = LOADER_MESSAGES[state.loaderMsgIndex];
+        dom.loaderMessage.classList.remove('is-swapping');
+      }, 190);
+    }, 1700);
+  }
+
+  function preloadImageWithTimeout(url, timeoutMs) {
+    return new Promise(function (resolve) {
+      const clean = String(url || '').trim();
+      if (!clean) {
+        resolve();
+        return;
+      }
+
+      let finished = false;
+      const done = function () {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timer);
+        resolve();
+      };
+
+      const timer = window.setTimeout(done, timeoutMs || 1100);
+      const img = new Image();
+      img.onload = done;
+      img.onerror = done;
+      img.src = clean;
+    });
+  }
+
+  async function preloadBrandAssets(settings, timeoutMs) {
+    if (!settings) return;
+    const tasks = [];
+    if (settings.maskot_aktif !== false && settings.maskot_url) {
+      tasks.push(preloadImageWithTimeout(settings.maskot_url, timeoutMs || 1100));
+    }
+    if (settings.logo_tampil !== false && settings.logo_url) {
+      tasks.push(preloadImageWithTimeout(settings.logo_url, Math.min(timeoutMs || 900, 900)));
+    }
+    if (tasks.length) {
+      await Promise.all(tasks);
+    }
+  }
+
+  function revealPortalSmoothly(minShowMs) {
+    if (!state.loaderActive) return;
+
+    const elapsed = Date.now() - state.loaderStartedAt;
+    const waitMs = Math.max(0, (minShowMs || 0) - elapsed);
+
+    window.setTimeout(function () {
+      if (!state.loaderActive) return;
+      state.loaderActive = false;
+
+      if (state.loaderMsgTimer) {
+        window.clearInterval(state.loaderMsgTimer);
+        state.loaderMsgTimer = null;
+      }
+
+      if (dom.publicView) {
+        dom.publicView.classList.remove('is-loading-blur');
+      }
+
+      if (dom.portalLoader) {
+        dom.portalLoader.classList.add('is-hiding');
+        window.setTimeout(function () {
+          if (dom.portalLoader) {
+            dom.portalLoader.classList.add('hidden');
+          }
+        }, 480);
+      }
+
+      // Pastikan animasi marquee terukur akurat setelah layar terbuka penuh
+      if (state.activeAnnouncements.length) {
+        window.requestAnimationFrame(function () {
+          renderAnnouncementBar();
+        });
+      }
+    }, waitMs);
+  }
 
   function setStatusBanner(message, type) {
     if (!dom.publicStatusBanner) return;
@@ -310,6 +429,9 @@
 
     if (data.settings) {
       state.settings = Object.assign({}, state.settings, data.settings);
+      if (dom.loaderSchoolName && state.settings.nama_instansi) {
+        dom.loaderSchoolName.textContent = state.settings.nama_instansi;
+      }
     }
     state.announcements = Array.isArray(data.announcements) ? data.announcements : [];
     state.quickChips = Array.isArray(data.quickChips) ? data.quickChips : [];
@@ -334,15 +456,21 @@
         'error'
       );
       renderBrandLogoAndMascot();
+      revealPortalSmoothly(250);
       return;
     }
 
     const cached = API.getCachedPublicData();
-    if (cached && cached.data && !forceSilent) {
+    const hasCache = Boolean(cached && cached.data);
+
+    // Jalur Kilat: jika cache lokal tersedia, siapkan tampilan lalu buka tirai segera
+    // sambil menyinkronkan data terbaru secara senyap di latar belakang
+    if (hasCache && !forceSilent) {
       applyPublicData(cached.data);
-    } else if (!cached && !forceSilent) {
+      await preloadBrandAssets(cached.data.settings, 450);
+      revealPortalSmoothly(260);
+    } else if (!hasCache && !forceSilent) {
       state.isLoading = true;
-      setMascotBubble('Sebentar ya, sedang memuat layanan sekolah...', null);
     }
 
     try {
@@ -350,12 +478,20 @@
       state.isLoading = false;
       setStatusBanner('', '');
       applyPublicData(freshData);
+
+      if (state.loaderActive) {
+        // Kunjungan pertama (tanpa cache): pastikan maskot & logo sudah termuat sebelum tirai dibuka
+        await preloadBrandAssets(freshData.settings, 1200);
+        revealPortalSmoothly(350);
+      }
     } catch (err) {
       state.isLoading = false;
-      if (!cached) {
+      if (!hasCache) {
         setStatusBanner(err.message || 'Gagal memuat data layanan sekolah.', 'error');
         setMascotBubble('Koneksi sedang terganggu, coba muat ulang ya.', 'confused');
+        renderBrandLogoAndMascot();
       }
+      revealPortalSmoothly(250);
     }
   }
 
@@ -389,7 +525,6 @@
   function composeTimeGreeting(prefix, customBody, fallbackBody) {
     const body = String(customBody !== undefined && customBody !== null ? customBody : '').trim();
     const text = body || fallbackBody;
-    // Cegah pengulangan jika admin sudah menulis "Selamat pagi/siang/sore/malam" di kolom
     if (/^selamat\s+(pagi|siang|sore|malam)/i.test(text)) {
       return text;
     }
@@ -583,7 +718,6 @@
     dom.announcementTrack.classList.remove('is-scrolling');
     dom.announcementTrack.innerHTML = singleItemHtml + singleItemHtml;
 
-    // Pastikan setiap segmen minimal selebar area marquee agar tidak menumpuk di layar lebar
     const containerW = dom.announcementMarquee ? dom.announcementMarquee.clientWidth : 320;
     const minItemW = Math.max(containerW, 220);
     const items = dom.announcementTrack.querySelectorAll('.announcement-item');
@@ -591,7 +725,6 @@
       el.style.minWidth = minItemW + 'px';
     });
 
-    // Hitung durasi otomatis berdasarkan panjang teks (~55 px/detik agar nyaman dibaca)
     const measuredW = items[0] ? items[0].getBoundingClientRect().width : minItemW;
     const durationSec = Math.max(10, Math.min(38, Math.round((measuredW / 55) * 10) / 10));
     state.currentMarqueeDurationSec = durationSec;
@@ -607,7 +740,6 @@
       state.announcementTimer = null;
     }
     if (state.activeAnnouncements.length > 1) {
-      // Beri waktu minimal 1 putaran teks berjalan sebelum berganti ke pengumuman berikutnya
       const baseMs = Number(CFG.ANNOUNCEMENT_ROTATE_MS) || 5500;
       const intervalMs = Math.max(baseMs, Math.min(22000, Math.round(state.currentMarqueeDurationSec * 1000)));
       state.announcementTimer = window.setInterval(function () {
@@ -767,7 +899,6 @@
           ICONS.clock + '<span>Belum Dibuka</span>' +
         '</button>';
     } else if (isTeacher) {
-      // Status Guru: URL asli tidak ada di browser -> verifikasi password di server dulu
       actionButtonsHtml =
         '<button type="button" class="btn-open-portal is-teacher" data-action="open-teacher" data-link-id="' + escapeHtml(link.id) + '">' +
           ICONS.lock + '<span>Buka Portal</span>' +
@@ -776,7 +907,6 @@
           ICONS.share +
         '</button>';
     } else {
-      // Status Aktif: pakai tag <a> target="_blank" asli agar 100% selalu buka di tab baru
       const targetHref = sanitizeHttpUrl(link.url);
       actionButtonsHtml =
         '<a class="btn-open-portal" href="' + escapeHtml(targetHref) + '" target="_blank" rel="noopener noreferrer" data-action="track-public" data-link-id="' + escapeHtml(link.id) + '">' +
@@ -921,16 +1051,10 @@
     return null;
   }
 
-  /**
-   * Membuka URL di tab baru TANPA pernah menimpa halaman portal saat ini.
-   * Mengembalikan true jika tab baru berhasil dibuka, atau false jika diblokir pop-up browser.
-   */
   function openInNewTab(url) {
     const safeUrl = sanitizeHttpUrl(url);
     if (!safeUrl) return false;
 
-    // Tidak menyertakan flag 'noopener' di parameter ke-3 agar return value win tetap valid
-    // (karena noopener di parameter ke-3 membuat browser mengembalikan null meski tab terbuka)
     const win = window.open(safeUrl, '_blank');
     if (win) {
       try {
@@ -1007,7 +1131,6 @@
       return;
     }
 
-    // Jika pop-up diblokir browser HP setelah verifikasi async, sediakan tombol tab baru (jangan timpa halaman)
     if (fromTeacherModal) {
       showTeacherManualNewTabButton(
         targetUrl,
@@ -1141,10 +1264,8 @@
    * ========================================================================== */
 
   function bindEvents() {
-    // 1. Pemicu rahasia admin 5x klik/ketuk pada judul
     dom.secretAdminTrigger.addEventListener('click', handleSecretTitleTap);
 
-    // 2. Interaksi klik pada maskot (menggunakan kalimat yang bisa diedit admin)
     dom.mascotFrame.addEventListener('click', function () {
       const lines = getMascotTapLines();
       const line = lines[state.mascotTapIndex % lines.length];
@@ -1152,7 +1273,6 @@
       setMascotBubble(line, 'happy');
     });
 
-    // 3. Navigasi slider pengumuman
     dom.announcementPrevBtn.addEventListener('click', function () {
       stepAnnouncement(-1);
       setupAnnouncementRotation();
@@ -1162,7 +1282,6 @@
       setupAnnouncementRotation();
     });
 
-    // Sesuaikan ulang lebar marquee bila layar diputar/diubah ukurannya
     window.addEventListener('resize', function () {
       if (state.resizeTimer) window.clearTimeout(state.resizeTimer);
       state.resizeTimer = window.setTimeout(function () {
@@ -1172,7 +1291,6 @@
       }, 240);
     });
 
-    // 4. Input pencarian cepat (dengan debounce)
     dom.searchInput.addEventListener('input', function () {
       const val = dom.searchInput.value;
       state.query = val;
@@ -1200,7 +1318,6 @@
       dom.searchInput.focus();
     });
 
-    // 5. Klik tombol cepat (Quick Chips)
     dom.quickChipsContainer.addEventListener('click', function (e) {
       const btn = e.target.closest('.quick-chip');
       if (!btn) return;
@@ -1224,7 +1341,6 @@
       renderResults(true);
     });
 
-    // 6. Delegasi klik kartu hasil (Track Publik / Buka Guru / Bagikan)
     dom.resultsList.addEventListener('click', function (e) {
       const target = e.target.closest('[data-action]');
       if (!target) return;
@@ -1234,7 +1350,6 @@
       if (!linkId) return;
 
       if (action === 'track-public') {
-        // Biarkan tag <a> membuka tab baru secara alami, cukup catat klik di latar belakang
         API.trackClick(linkId);
       } else if (action === 'open-teacher') {
         const link = findLinkById(linkId);
@@ -1247,7 +1362,6 @@
       }
     });
 
-    // 7. Saran populer saat pencarian kosong
     dom.fallbackSuggestions.addEventListener('click', function (e) {
       const chip = e.target.closest('[data-suggest-title]');
       if (!chip) return;
@@ -1259,7 +1373,6 @@
       renderResults(true);
     });
 
-    // 8. Tombol Tutup hasil & Lihat Semua Layanan
     dom.resetViewBtn.addEventListener('click', function () {
       state.query = '';
       state.activeChipId = '';
@@ -1289,7 +1402,6 @@
       renderResults(true);
     });
 
-    // 9. Modal Bagikan & Modal Verifikasi Guru
     dom.shareCopyBtn.addEventListener('click', function () {
       handleShareChoice('copy');
     });
@@ -1298,7 +1410,6 @@
     });
     dom.teacherAuthForm.addEventListener('submit', handleTeacherAuthSubmit);
 
-    // 10. Penutupan modal seragam
     document.addEventListener('click', function (e) {
       const closeBtn = e.target.closest('[data-close-modal]');
       if (closeBtn) {
@@ -1319,7 +1430,6 @@
       }
     });
 
-    // 11. Cek kedaluwarsa pengumuman & pembaruan sapaan waktu otomatis tiap 30 detik
     state.expiryCheckTimer = window.setInterval(function () {
       if (state.announcements.length) {
         refreshActiveAnnouncements();
@@ -1335,6 +1445,7 @@
     if (dom.dynamicFavicon) {
       state.defaultFaviconHref = dom.dynamicFavicon.getAttribute('href') || '';
     }
+    startLoaderMessages();
     initPasswordToggles(document);
     bindEvents();
     setMascotBubble(getTimeBasedGreeting(), null);
