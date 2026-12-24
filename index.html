@@ -4,13 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#F4F7FB">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SDN LAYUNGSARI 2">
   <meta name="description" content="Asisten Pencarian Cepat Layanan Digital SDN LAYUNGSARI 2 untuk orang tua, publik, dan guru.">
   <title>SDN LAYUNGSARI 2 — Asisten Pencarian Cepat</title>
+
+  <!-- Favicon Dinamis (Otomatis diperbarui saat Admin mengunggah Logo Website) -->
+  <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Cpath d='M14 27L32 18L50 27L32 36L14 27Z' fill='%23FFFFFF'/%3E%3Cpath d='M21 33V43C21 45.8 25.9 48 32 48C38.1 48 43 45.8 43 43V33L32 38.5L21 33Z' fill='%23DBEAFE'/%3E%3Ccircle cx='48' cy='41' r='3.5' fill='%23FBBF24'/%3E%3C/svg%3E">
+  <link id="dynamicShortcutIcon" rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Cpath d='M14 27L32 18L50 27L32 36L14 27Z' fill='%23FFFFFF'/%3E%3Cpath d='M21 33V43C21 45.8 25.9 48 32 48C38.1 48 43 45.8 43 43V33L32 38.5L21 33Z' fill='%23DBEAFE'/%3E%3Ccircle cx='48' cy='41' r='3.5' fill='%23FBBF24'/%3E%3C/svg%3E">
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Cpath d='M14 27L32 18L50 27L32 36L14 27Z' fill='%23FFFFFF'/%3E%3Cpath d='M21 33V43C21 45.8 25.9 48 32 48C38.1 48 43 45.8 43 43V33L32 38.5L21 33Z' fill='%23DBEAFE'/%3E%3Ccircle cx='48' cy='41' r='3.5' fill='%23FBBF24'/%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=1.1.0">
 </head>
 <body>
   <!-- Latar Dekoratif Soft Modern -->
@@ -24,16 +31,20 @@
        1. HALAMAN PUBLIK (BERSIH, TANPA TOMBOL LOGIN ADMIN)
        ======================================================================== -->
   <div id="publicView" class="public-view">
-    <!-- Pita Info "Sedang Berlangsung" Berjadwal Otomatis -->
+    <!-- Pita Info "Sedang Berlangsung" Berjadwal Otomatis + Teks Berjalan -->
     <div id="announcementBar" class="announcement-bar hidden" role="region" aria-label="Pengumuman sedang berlangsung">
       <div class="announcement-inner">
         <span class="live-pill">
           <span class="live-dot" aria-hidden="true"></span>
           <span id="announcementLabel">Sedang Berlangsung</span>
         </span>
+
         <div id="announcementContent" class="announcement-content">
-          <span id="announcementText" class="announcement-text"></span>
+          <div id="announcementMarquee" class="announcement-marquee">
+            <div id="announcementTrack" class="announcement-track"></div>
+          </div>
         </div>
+
         <div id="announcementNav" class="announcement-nav hidden">
           <button type="button" id="announcementPrevBtn" class="ann-nav-btn" aria-label="Pengumuman sebelumnya">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -48,9 +59,9 @@
 
     <!-- Kontainer Utama Terpusat -->
     <main id="portalMain" class="portal-container">
-      <!-- Bagian Sapaan & Maskot Hidup -->
+      <!-- Bagian Sapaan, Logo & Maskot Hidup -->
       <header class="assistant-hero">
-        <!-- Panggung Maskot Interaktif -->
+        <!-- Panggung Maskot Interaktif (Diperbesar) -->
         <div id="mascotStage" class="mascot-stage">
           <div id="mascotBubble" class="mascot-bubble" role="status" aria-live="polite">
             Halo! Ketik kebutuhan Anda di bawah ya.
@@ -77,8 +88,13 @@
           <span class="mascot-shadow" aria-hidden="true"></span>
         </div>
 
-        <!-- Judul Instansi (Sekaligus Pemicu Rahasia Admin: Ketuk/Klik 5x Cepat) -->
-        <h1 id="secretAdminTrigger" class="school-title">SDN LAYUNGSARI 2</h1>
+        <!-- Baris Logo & Judul Instansi (Pemicu Rahasia Admin: Ketuk/Klik 5x pada Judul) -->
+        <div class="school-brand-row">
+          <span id="schoolLogoWrap" class="school-logo-wrap hidden">
+            <img id="schoolLogoImg" class="school-logo-img" src="" alt="Logo SDN LAYUNGSARI 2" decoding="async">
+          </span>
+          <h1 id="secretAdminTrigger" class="school-title">SDN LAYUNGSARI 2</h1>
+        </div>
         <p id="heroGreeting" class="hero-greeting">Hari ini sedang mencari layanan apa?</p>
         <p id="heroSubtitle" class="hero-subtitle">Asisten Pencarian Cepat Layanan Sekolah</p>
       </header>
@@ -228,7 +244,7 @@
         <button type="button" class="admin-tab active" data-tab="links" role="tab" aria-selected="true">Tautan</button>
         <button type="button" class="admin-tab" data-tab="announcements" role="tab" aria-selected="false">Pengumuman</button>
         <button type="button" class="admin-tab" data-tab="chips" role="tab" aria-selected="false">Tombol Cepat</button>
-        <button type="button" class="admin-tab" data-tab="appearance" role="tab" aria-selected="false">Maskot &amp; Tampilan</button>
+        <button type="button" class="admin-tab" data-tab="appearance" role="tab" aria-selected="false">Logo, Maskot &amp; Tampilan</button>
         <button type="button" class="admin-tab" data-tab="security" role="tab" aria-selected="false">Keamanan &amp; Log</button>
       </nav>
 
@@ -253,7 +269,7 @@
       <!-- TAB 2: KELOLA PENGUMUMAN BERJADWAL -->
       <section id="tabPanelAnnouncements" class="admin-tab-panel" data-panel="announcements">
         <div class="panel-toolbar">
-          <p class="panel-hint">Pengumuman otomatis tampil saat memasuki waktu mulai dan otomatis hilang setelah melewati waktu berakhir (WIB).</p>
+          <p class="panel-hint">Pengumuman otomatis tampil sebagai teks berjalan saat memasuki waktu mulai dan otomatis hilang setelah melewati waktu berakhir (WIB).</p>
           <button type="button" id="addAnnouncementBtn" class="btn btn-primary">+ Tambah Pengumuman</button>
         </div>
         <div id="adminAnnouncementsList" class="admin-card-list"></div>
@@ -268,24 +284,33 @@
         <div id="adminChipsList" class="admin-card-list"></div>
       </section>
 
-      <!-- TAB 4: MASKOT & TAMPILAN -->
+      <!-- TAB 4: LOGO, MASKOT & TAMPILAN -->
       <section id="tabPanelAppearance" class="admin-tab-panel" data-panel="appearance">
         <div class="admin-two-col">
-          <!-- Kartu Identitas & Sapaan -->
+          <!-- Kolom Kiri: Identitas, Tampilan & Kalimat Bubble Maskot -->
           <div class="admin-box">
-            <h3 class="box-title">Identitas &amp; Sapaan Portal</h3>
+            <h3 class="box-title">Identitas &amp; Kalimat Bubble Maskot</h3>
+            <p class="box-desc">Atur teks portal serta kalimat sapaan balon maskot. Awalan waktu (<em>Selamat pagi/siang/sore/malam!</em>) tetap otomatis mengikuti jam akses pengunjung.</p>
+
             <form id="settingsForm" class="admin-form">
               <div class="form-group">
                 <label for="setNamaInstansi">Nama Instansi / Judul Utama</label>
                 <input type="text" id="setNamaInstansi" class="form-control" required maxlength="80">
               </div>
               <div class="form-group">
-                <label for="setSapaanAwal">Kalimat Sapaan Utama</label>
+                <label for="setSapaanAwal">Kalimat Sapaan Utama (di Bawah Judul)</label>
                 <input type="text" id="setSapaanAwal" class="form-control" required maxlength="120">
               </div>
               <div class="form-group">
                 <label for="setSubjudul">Subjudul Singkat</label>
                 <input type="text" id="setSubjudul" class="form-control" maxlength="120">
+              </div>
+
+              <div class="form-row-inline">
+                <label class="switch-label">
+                  <input type="checkbox" id="setLogoTampil" checked>
+                  <span>Tampilkan logo sekolah di samping judul portal</span>
+                </label>
               </div>
               <div class="form-row-inline">
                 <label class="switch-label">
@@ -293,6 +318,7 @@
                   <span>Tampilkan ilustrasi maskot di halaman depan</span>
                 </label>
               </div>
+
               <div class="form-group">
                 <label for="setMaskotBingkai">Gaya Tampilan Gambar Maskot</label>
                 <select id="setMaskotBingkai" class="form-control">
@@ -300,43 +326,127 @@
                   <option value="lingkaran">Bingkai Lingkaran Lembut (Cocok untuk foto/gambar berlatar)</option>
                 </select>
               </div>
+
+              <hr class="form-divider">
+              <h4 class="form-subheading">Kalimat Bubble Maskot (Otomatis Sesuai Waktu)</h4>
+
+              <div class="form-group">
+                <label for="setBubblePagi">Pagi (04.00 – 10.59)</label>
+                <div class="prefix-input-wrap">
+                  <span class="input-prefix">Selamat pagi!</span>
+                  <input type="text" id="setBubblePagi" class="form-control" maxlength="110" placeholder="Mau cari layanan sekolah apa?">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="setBubbleSiang">Siang (11.00 – 14.59)</label>
+                <div class="prefix-input-wrap">
+                  <span class="input-prefix">Selamat siang!</span>
+                  <input type="text" id="setBubbleSiang" class="form-control" maxlength="110" placeholder="Ketik keperluan Anda di bawah ya.">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="setBubbleSore">Sore (15.00 – 17.59)</label>
+                <div class="prefix-input-wrap">
+                  <span class="input-prefix">Selamat sore!</span>
+                  <input type="text" id="setBubbleSore" class="form-control" maxlength="110" placeholder="Ada layanan yang bisa saya bantu cari?">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="setBubbleMalam">Malam (18.00 – 03.59)</label>
+                <div class="prefix-input-wrap">
+                  <span class="input-prefix">Selamat malam!</span>
+                  <input type="text" id="setBubbleMalam" class="form-control" maxlength="110" placeholder="Butuh cek info atau berkas sekolah?">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="setBubbleKetuk">Kalimat Saat Maskot Diketuk Pengunjung</label>
+                <textarea id="setBubbleKetuk" class="form-control" rows="4" placeholder="Tulis 1 kalimat per baris..."></textarea>
+                <small class="field-help">Tulis 1 kalimat di setiap baris. Kalimat akan tampil bergantian tiap kali pengunjung mengetuk maskot.</small>
+              </div>
+
               <div class="form-actions">
                 <button type="submit" id="saveSettingsBtn" class="btn btn-primary">Simpan Pengaturan Tampilan</button>
               </div>
             </form>
           </div>
 
-          <!-- Kartu Unggah & Kompresi Maskot -->
-          <div class="admin-box">
-            <h3 class="box-title">Ilustrasi Maskot "Hidup"</h3>
-            <p class="box-desc">Unggah gambar maskot sekolah (PNG transparan, JPG, WebP, atau GIF animasi). Gambar non-GIF otomatis dikompresi agar tetap ringan di HP.</p>
+          <!-- Kolom Kanan: Kartu Unggah Maskot & Kartu Logo Website/Favicon -->
+          <div class="admin-stack-col">
+            <!-- Kartu Unggah & Kompresi Maskot -->
+            <div class="admin-box">
+              <h3 class="box-title">Ilustrasi Maskot "Hidup"</h3>
+              <p class="box-desc">Unggah gambar maskot sekolah (PNG transparan, JPG, WebP, atau GIF animasi). Gambar non-GIF otomatis dikompresi agar tetap ringan di HP.</p>
 
-            <div class="mascot-preview-stage">
-              <div id="adminMascotPreviewFrame" class="mascot-frame frame-bebas preview-mode">
-                <img id="adminMascotPreviewImg" class="mascot-custom-img hidden" src="" alt="Pratinjau Maskot">
-                <span id="adminMascotPlaceholder" class="mascot-preview-empty">Menggunakan Maskot Bawaan</span>
+              <div class="mascot-preview-stage">
+                <div id="adminMascotPreviewFrame" class="mascot-frame frame-bebas preview-mode">
+                  <img id="adminMascotPreviewImg" class="mascot-custom-img hidden" src="" alt="Pratinjau Maskot">
+                  <span id="adminMascotPlaceholder" class="mascot-preview-empty">Menggunakan Maskot Bawaan</span>
+                </div>
+                <span class="mascot-shadow" aria-hidden="true"></span>
               </div>
-              <span class="mascot-shadow" aria-hidden="true"></span>
-            </div>
 
-            <div class="upload-btn-group">
-              <button type="button" id="pickMascotGalleryBtn" class="btn btn-soft-primary">Pilih dari Galeri</button>
-              <button type="button" id="pickMascotCameraBtn" class="btn btn-ghost">Ambil dari Kamera</button>
-              <input type="file" id="mascotGalleryInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
-              <input type="file" id="mascotCameraInput" accept="image/*" capture="environment" class="hidden">
-            </div>
+              <div class="upload-btn-group">
+                <button type="button" id="pickMascotGalleryBtn" class="btn btn-soft-primary">Pilih dari Galeri</button>
+                <button type="button" id="pickMascotCameraBtn" class="btn btn-ghost">Ambil dari Kamera</button>
+                <input type="file" id="mascotGalleryInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+                <input type="file" id="mascotCameraInput" accept="image/*" capture="environment" class="hidden">
+              </div>
 
-            <!-- Info Metrik Sebelum & Sesudah Kompresi -->
-            <div id="mascotCompressBox" class="compress-info-box hidden">
-              <div id="mascotCompressMetrics" class="compress-metrics"></div>
-              <div class="compress-actions">
-                <button type="button" id="uploadMascotConfirmBtn" class="btn btn-primary btn-sm">Unggah &amp; Pasang Maskot</button>
-                <button type="button" id="cancelMascotSelectBtn" class="btn btn-ghost btn-sm">Batal</button>
+              <!-- Info Metrik Sebelum & Sesudah Kompresi Maskot -->
+              <div id="mascotCompressBox" class="compress-info-box hidden">
+                <div id="mascotCompressMetrics" class="compress-metrics"></div>
+                <div class="compress-actions">
+                  <button type="button" id="uploadMascotConfirmBtn" class="btn btn-primary btn-sm">Unggah &amp; Pasang Maskot</button>
+                  <button type="button" id="cancelMascotSelectBtn" class="btn btn-ghost btn-sm">Batal</button>
+                </div>
+              </div>
+
+              <div class="mascot-remove-row">
+                <button type="button" id="removeMascotBtn" class="btn btn-danger-soft btn-sm hidden">Hapus Maskot Kustom</button>
               </div>
             </div>
 
-            <div class="mascot-remove-row">
-              <button type="button" id="removeMascotBtn" class="btn btn-danger-soft btn-sm hidden">Hapus Maskot Kustom</button>
+            <!-- Kartu Unggah Logo Website & Favicon -->
+            <div class="admin-box">
+              <h3 class="box-title">Logo Website &amp; Favicon</h3>
+              <p class="box-desc">Logo otomatis tampil rapi di samping judul sekolah sekaligus menjadi ikon tab (<em>favicon</em>) di laptop dan smartphone. Disarankan gambar persegi (PNG transparan/JPG).</p>
+
+              <div class="logo-preview-stage">
+                <div class="logo-preview-card">
+                  <div class="logo-preview-box">
+                    <img id="adminLogoPreviewImg" class="logo-preview-img hidden" src="" alt="Pratinjau Logo Website">
+                    <span id="adminLogoPlaceholder" class="logo-preview-empty">Bawaan</span>
+                  </div>
+                  <div class="logo-preview-meta">
+                    <strong>Pratinjau Tab &amp; Header</strong>
+                    <small id="adminLogoStatusText">Menggunakan ikon bawaan portal</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="upload-btn-group">
+                <button type="button" id="pickLogoGalleryBtn" class="btn btn-soft-primary">Pilih Logo dari Galeri</button>
+                <button type="button" id="pickLogoCameraBtn" class="btn btn-ghost">Ambil dari Kamera</button>
+                <input type="file" id="logoGalleryInput" accept="image/png,image/jpeg,image/webp" class="hidden">
+                <input type="file" id="logoCameraInput" accept="image/*" capture="environment" class="hidden">
+              </div>
+
+              <!-- Info Metrik Sebelum & Sesudah Kompresi Logo -->
+              <div id="logoCompressBox" class="compress-info-box hidden">
+                <div id="logoCompressMetrics" class="compress-metrics"></div>
+                <div class="compress-actions">
+                  <button type="button" id="uploadLogoConfirmBtn" class="btn btn-primary btn-sm">Unggah &amp; Pasang Logo</button>
+                  <button type="button" id="cancelLogoSelectBtn" class="btn btn-ghost btn-sm">Batal</button>
+                </div>
+              </div>
+
+              <div class="mascot-remove-row">
+                <button type="button" id="removeLogoBtn" class="btn btn-danger-soft btn-sm hidden">Hapus Logo Kustom</button>
+              </div>
             </div>
           </div>
         </div>
@@ -605,7 +715,7 @@
 
         <div class="form-group">
           <label for="annTeks">Isi Teks Pengumuman <span class="req">*</span></label>
-          <textarea id="annTeks" class="form-control" rows="2" required maxlength="180" placeholder="Contoh: Pengisian Verifikasi Data NISN dibuka sampai Jumat pukul 15.00 WIB."></textarea>
+          <textarea id="annTeks" class="form-control" rows="2" required maxlength="220" placeholder="Contoh: Pengisian Verifikasi Data NISN dibuka sampai Jumat pukul 15.00 WIB."></textarea>
         </div>
 
         <div class="form-group">
@@ -719,8 +829,8 @@
 
   <!-- Urutan Muat Script -->
   <script src="config.js"></script>
-  <script src="api.js"></script>
-  <script src="app-public.js"></script>
-  <script src="app-admin.js"></script>
+  <script src="api.js?v=1.1.0"></script>
+  <script src="app-public.js?v=1.1.0"></script>
+  <script src="app-admin.js?v=1.1.0"></script>
 </body>
 </html>
