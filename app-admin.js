@@ -1,16 +1,12 @@
 /**
  * ============================================================================
  * PORTAL ASISTEN PENCARIAN CEPAT - SDN LAYUNGSARI 2
- * Logika Panel Pengelolaan Admin - File: app-admin.js
+ * Logika Panel Pengelolaan Admin - File: app-admin.js (v1.1.0)
  * ============================================================================
- * Fitur Utama:
- * 1. Pintu masuk admin tersembunyi (dipicu ketuk/klik 5x judul dari app-public.js)
- * 2. Dashboard statistik, filter tautan, jadwal pengumuman, & tombol cepat
- * 3. Pengaturan identitas, gaya bingkai maskot, & pratinjau langsung
- * 4. Kompresi otomatis gambar maskot (galeri/kamera) + info ukuran sebelum/sesudah
- *    (khusus GIF animasi dilewati agar animasinya tidak rusak)
- * 5. Pengaman ketik "hapus" untuk seluruh aksi hapus permanen
- * 6. Pengaturan terpisah Password Admin & Password Bawaan Tautan Guru
+ * Pembaruan v1.1.0:
+ * - Editor kalimat Bubble Maskot (Pagi, Siang, Sore, Malam, & Saat Diketuk)
+ * - Unggah, kompresi otomatis persegi (256x256 PNG), pratinjau, & hapus Logo/Favicon
+ * - Pembaruan favicon tab browser seketika setelah logo diunggah atau dihapus
  * ============================================================================
  */
 
@@ -19,6 +15,25 @@
 
   const CFG = window.PORTAL_CONFIG || {};
   const API = window.PortalAPI;
+
+  const DEFAULT_BUBBLE_SETTINGS = {
+    bubble_pagi: 'Mau cari layanan sekolah apa?',
+    bubble_siang: 'Ketik keperluan Anda di bawah ya.',
+    bubble_sore: 'Ada layanan yang bisa saya bantu cari?',
+    bubble_malam: 'Butuh cek info atau berkas sekolah?',
+    bubble_ketuk: [
+      'Halo! Ketik kata kunci sederhana seperti "nilai" atau "berkas" ya.',
+      'Malas mengetik? Cukup ketuk tombol warna-warni di bawah kolom cari!',
+      'Mau bagikan link ke grup orang tua? Pakai ikon bagikan di kartu layanan.',
+      'Tautan bertanda gembok khusus untuk Bapak/Ibu Guru SDN LAYUNGSARI 2.'
+    ].join('\n')
+  };
+
+  const LOGO_CONFIG = {
+    CANVAS_SIZE_PX: 256,
+    MAX_UPLOAD_BYTES: 2 * 1024 * 1024,
+    ALLOWED_TYPES: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp']
+  };
 
   function UI() {
     return window.PortalUI;
@@ -42,7 +57,8 @@
       serverTime: ''
     },
     pendingMascot: null, // { base64Data, mimeType, fileName, originalBytes, finalBytes, width, height, skippedGif }
-    pendingDelete: null  // { title, message, onConfirm: async (confirmText) => void }
+    pendingLogo: null,   // { base64Data, mimeType, fileName, originalBytes, finalBytes, sizePx }
+    pendingDelete: null  // { onConfirm: async (confirmText) => void }
   };
 
   const dom = {};
@@ -85,15 +101,22 @@
     dom.addChipBtn = document.getElementById('addChipBtn');
     dom.adminChipsList = document.getElementById('adminChipsList');
 
-    // Tab 4: Maskot & Tampilan
+    // Tab 4: Logo, Maskot & Tampilan
     dom.settingsForm = document.getElementById('settingsForm');
     dom.setNamaInstansi = document.getElementById('setNamaInstansi');
     dom.setSapaanAwal = document.getElementById('setSapaanAwal');
     dom.setSubjudul = document.getElementById('setSubjudul');
+    dom.setLogoTampil = document.getElementById('setLogoTampil');
     dom.setMaskotAktif = document.getElementById('setMaskotAktif');
     dom.setMaskotBingkai = document.getElementById('setMaskotBingkai');
+    dom.setBubblePagi = document.getElementById('setBubblePagi');
+    dom.setBubbleSiang = document.getElementById('setBubbleSiang');
+    dom.setBubbleSore = document.getElementById('setBubbleSore');
+    dom.setBubbleMalam = document.getElementById('setBubbleMalam');
+    dom.setBubbleKetuk = document.getElementById('setBubbleKetuk');
     dom.saveSettingsBtn = document.getElementById('saveSettingsBtn');
 
+    // Maskot
     dom.adminMascotPreviewFrame = document.getElementById('adminMascotPreviewFrame');
     dom.adminMascotPreviewImg = document.getElementById('adminMascotPreviewImg');
     dom.adminMascotPlaceholder = document.getElementById('adminMascotPlaceholder');
@@ -106,6 +129,20 @@
     dom.uploadMascotConfirmBtn = document.getElementById('uploadMascotConfirmBtn');
     dom.cancelMascotSelectBtn = document.getElementById('cancelMascotSelectBtn');
     dom.removeMascotBtn = document.getElementById('removeMascotBtn');
+
+    // Logo & Favicon
+    dom.adminLogoPreviewImg = document.getElementById('adminLogoPreviewImg');
+    dom.adminLogoPlaceholder = document.getElementById('adminLogoPlaceholder');
+    dom.adminLogoStatusText = document.getElementById('adminLogoStatusText');
+    dom.pickLogoGalleryBtn = document.getElementById('pickLogoGalleryBtn');
+    dom.pickLogoCameraBtn = document.getElementById('pickLogoCameraBtn');
+    dom.logoGalleryInput = document.getElementById('logoGalleryInput');
+    dom.logoCameraInput = document.getElementById('logoCameraInput');
+    dom.logoCompressBox = document.getElementById('logoCompressBox');
+    dom.logoCompressMetrics = document.getElementById('logoCompressMetrics');
+    dom.uploadLogoConfirmBtn = document.getElementById('uploadLogoConfirmBtn');
+    dom.cancelLogoSelectBtn = document.getElementById('cancelLogoSelectBtn');
+    dom.removeLogoBtn = document.getElementById('removeLogoBtn');
 
     // Tab 5: Keamanan & Log
     dom.passwordForm = document.getElementById('passwordForm');
@@ -243,7 +280,6 @@
       return;
     }
 
-    // Jika token sesi tersimpan masih valid di server, langsung masuk tanpa login ulang
     if (API.getAdminToken()) {
       UI().showToast('Memeriksa sesi admin...', 'info');
       const isValid = await API.adminCheckSession();
@@ -303,7 +339,6 @@
 
   function exitAdminView(shouldReloadPublic) {
     state.isOpen = false;
-    // Tutup seluruh modal yang mungkin terbuka
     ['linkFormModal', 'announcementFormModal', 'chipFormModal', 'confirmDeleteModal'].forEach(function (id) {
       UI().closeModal(id);
     });
@@ -361,13 +396,17 @@
     const stats = d.stats || {};
     const settings = d.settings || {};
 
-    // Topbar
     dom.adminTopTitle.textContent = 'Panel ' + (settings.nama_instansi || CFG.APP_NAME || 'SDN LAYUNGSARI 2');
     if (d.spreadsheetUrl) {
       dom.adminSheetLink.href = d.spreadsheetUrl;
       dom.adminSheetLink.classList.remove('hidden');
     } else {
       dom.adminSheetLink.classList.add('hidden');
+    }
+
+    // Perbarui favicon seketika agar konsisten saat admin sedang bekerja
+    if (UI().updateFavicon) {
+      UI().updateFavicon(settings.logo_url || '');
     }
 
     // Statistik
@@ -524,7 +563,7 @@
     }).join('');
   }
 
-  /* --- TAB 4: MASKOT & PENGATURAN TAMPILAN --- */
+  /* --- TAB 4: LOGO, MASKOT & PENGATURAN TAMPILAN --- */
 
   function updateMascotPreviewVisual(imageUrl, frameStyle) {
     const isCircle = frameStyle === 'lingkaran';
@@ -542,20 +581,52 @@
     }
   }
 
+  function updateLogoPreviewVisual(logoUrl, isPending) {
+    if (logoUrl) {
+      dom.adminLogoPreviewImg.src = logoUrl;
+      dom.adminLogoPreviewImg.classList.remove('hidden');
+      dom.adminLogoPlaceholder.classList.add('hidden');
+      dom.adminLogoStatusText.textContent = isPending
+        ? 'Pratinjau logo baru (belum diunggah)'
+        : 'Aktif sebagai Logo Header & Favicon tab';
+    } else {
+      dom.adminLogoPreviewImg.removeAttribute('src');
+      dom.adminLogoPreviewImg.classList.add('hidden');
+      dom.adminLogoPlaceholder.classList.remove('hidden');
+      dom.adminLogoStatusText.textContent = 'Menggunakan ikon bawaan portal';
+    }
+  }
+
   function renderAppearanceForm() {
     const s = state.dashboard.settings || {};
+
     dom.setNamaInstansi.value = s.nama_instansi || CFG.APP_NAME || 'SDN LAYUNGSARI 2';
-    dom.setSapaanAwal.value = s.sapaan_awal || CFG.DEFAULT_GREETING || '';
-    dom.setSubjudul.value = s.subjudul || CFG.APP_SUBTITLE || '';
+    dom.setSapaanAwal.value = s.sapaan_awal !== undefined ? s.sapaan_awal : (CFG.DEFAULT_GREETING || '');
+    dom.setSubjudul.value = s.subjudul !== undefined ? s.subjudul : (CFG.APP_SUBTITLE || '');
+    dom.setLogoTampil.checked = s.logo_tampil !== false;
     dom.setMaskotAktif.checked = s.maskot_aktif !== false;
     dom.setMaskotBingkai.value = s.maskot_bingkai === 'lingkaran' ? 'lingkaran' : 'bebas';
 
-    // Jika tidak sedang ada file pending pilihan baru, tampilkan maskot aktif dari server
+    // Kalimat Bubble Maskot
+    dom.setBubblePagi.value = s.bubble_pagi !== undefined ? s.bubble_pagi : DEFAULT_BUBBLE_SETTINGS.bubble_pagi;
+    dom.setBubbleSiang.value = s.bubble_siang !== undefined ? s.bubble_siang : DEFAULT_BUBBLE_SETTINGS.bubble_siang;
+    dom.setBubbleSore.value = s.bubble_sore !== undefined ? s.bubble_sore : DEFAULT_BUBBLE_SETTINGS.bubble_sore;
+    dom.setBubbleMalam.value = s.bubble_malam !== undefined ? s.bubble_malam : DEFAULT_BUBBLE_SETTINGS.bubble_malam;
+    dom.setBubbleKetuk.value = s.bubble_ketuk !== undefined ? s.bubble_ketuk : DEFAULT_BUBBLE_SETTINGS.bubble_ketuk;
+
+    // Pratinjau Maskot
     if (!state.pendingMascot) {
       updateMascotPreviewVisual(s.maskot_url || '', dom.setMaskotBingkai.value);
       dom.mascotCompressBox.classList.add('hidden');
     }
     dom.removeMascotBtn.classList.toggle('hidden', !s.maskot_url);
+
+    // Pratinjau Logo Website & Favicon
+    if (!state.pendingLogo) {
+      updateLogoPreviewVisual(s.logo_url || '', false);
+      dom.logoCompressBox.classList.add('hidden');
+    }
+    dom.removeLogoBtn.classList.toggle('hidden', !s.logo_url);
   }
 
   /* --- TAB 5: LOG PENCARIAN KOSONG --- */
@@ -770,7 +841,7 @@
   }
 
   /* ==========================================================================
-   * 7. PENGATURAN TAMPILAN, KOMPRESI OTOMATIS & UNGGAH MASKOT
+   * 7. PENGATURAN TAMPILAN, KOMPRESI MASKOT & KOMPRESI LOGO/FAVICON
    * ========================================================================== */
 
   async function handleSaveSettingsSubmit(e) {
@@ -779,14 +850,20 @@
       nama_instansi: dom.setNamaInstansi.value.trim(),
       sapaan_awal: dom.setSapaanAwal.value.trim(),
       subjudul: dom.setSubjudul.value.trim(),
+      logo_tampil: dom.setLogoTampil.checked,
       maskot_aktif: dom.setMaskotAktif.checked,
-      maskot_bingkai: dom.setMaskotBingkai.value
+      maskot_bingkai: dom.setMaskotBingkai.value,
+      bubble_pagi: dom.setBubblePagi.value.trim(),
+      bubble_siang: dom.setBubbleSiang.value.trim(),
+      bubble_sore: dom.setBubbleSore.value.trim(),
+      bubble_malam: dom.setBubbleMalam.value.trim(),
+      bubble_ketuk: dom.setBubbleKetuk.value.replace(/\r\n/g, '\n').trim()
     };
 
     setButtonLoading(dom.saveSettingsBtn, true, 'Menyimpan...');
     try {
       const res = await API.adminSaveSettings(payload);
-      UI().showToast(res.message || 'Pengaturan tampilan disimpan.', 'success');
+      UI().showToast(res.message || 'Pengaturan tampilan & sapaan maskot disimpan.', 'success');
       await loadDashboardData();
     } catch (err) {
       handleAdminError(err, 'Gagal menyimpan pengaturan.');
@@ -819,13 +896,15 @@
     return Math.ceil((b64.length * 3) / 4);
   }
 
+  /* --- A. KOMPRESI & UNGGAH MASKOT --- */
+
   async function processMascotFile(file) {
     if (!file) return;
 
     const allowed = CFG.MASCOT_ALLOWED_TYPES || ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
     const mime = String(file.type || '').toLowerCase();
     if (allowed.indexOf(mime) === -1) {
-      UI().showToast('Format gambar harus PNG, JPG, WebP, atau GIF.', 'error');
+      UI().showToast('Format gambar maskot harus PNG, JPG, WebP, atau GIF.', 'error');
       return;
     }
 
@@ -859,7 +938,6 @@
         return;
       }
 
-      // Gambar PNG / JPG / WebP -> kompresi otomatis di browser
       const img = await loadImageElement(originalDataUrl);
       const maxDim = Number(CFG.MASCOT_MAX_DIMENSION_PX) || 640;
       const quality = Number(CFG.MASCOT_COMPRESS_QUALITY) || 0.85;
@@ -884,12 +962,10 @@
       ctx.clearRect(0, 0, targetW, targetH);
       ctx.drawImage(img, 0, 0, targetW, targetH);
 
-      // WebP mempertahankan transparansi PNG sekaligus mengecilkan ukuran sangat signifikan
       const preferredOutMime = (mime === 'image/jpeg' || mime === 'image/jpg') ? 'image/jpeg' : 'image/webp';
       let compressedDataUrl = canvas.toDataURL(preferredOutMime, quality);
       let finalMime = preferredOutMime;
 
-      // Fallback jika browser tidak mendukung export WebP
       if (preferredOutMime === 'image/webp' && compressedDataUrl.indexOf('data:image/webp') !== 0) {
         compressedDataUrl = canvas.toDataURL('image/png');
         finalMime = 'image/png';
@@ -898,7 +974,6 @@
       let finalBytes = estimateBase64Bytes(compressedDataUrl);
       let finalDataUrl = compressedDataUrl;
 
-      // Jika file asli sudah jauh lebih kecil dan dimensinya tidak diperkecil, pakai versi asli
       if (finalBytes >= originalBytes && targetW === img.naturalWidth && targetH === img.naturalHeight) {
         finalDataUrl = originalDataUrl;
         finalBytes = originalBytes;
@@ -969,13 +1044,132 @@
     }
   }
 
-  async function handleRemoveMascot() {
+  function handleRemoveMascot() {
     openConfirmDeleteModal(
       'Maskot kustom yang sedang terpasang akan dihapus dan tampilan kembali memakai ilustrasi bawaan.',
       async function () {
         const res = await API.adminRemoveMascot();
         state.pendingMascot = null;
         UI().showToast(res.message || 'Maskot kustom berhasil dihapus.', 'success');
+      }
+    );
+  }
+
+  /* --- B. KOMPRESI PERSEGI & UNGGAH LOGO WEBSITE / FAVICON --- */
+
+  async function processLogoFile(file) {
+    if (!file) return;
+
+    const mime = String(file.type || '').toLowerCase();
+    if (LOGO_CONFIG.ALLOWED_TYPES.indexOf(mime) === -1) {
+      UI().showToast('Format logo website harus PNG, JPG, atau WebP.', 'error');
+      return;
+    }
+
+    try {
+      const originalDataUrl = await readFileAsDataUrl(file);
+      const originalBytes = file.size;
+      const img = await loadImageElement(originalDataUrl);
+
+      // Posisikan proporsional di tengah kanvas persegi 256x256 PNG agar tajam & serasi untuk Favicon + Header
+      const size = LOGO_CONFIG.CANVAS_SIZE_PX;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      const srcW = img.naturalWidth || img.width;
+      const srcH = img.naturalHeight || img.height;
+      const padding = 8; // Sedikit ruang napas agar logo tidak terpotong di tab bulat HP
+      const maxInner = size - padding * 2;
+      const scale = Math.min(maxInner / srcW, maxInner / srcH);
+      const drawW = Math.round(srcW * scale);
+      const drawH = Math.round(srcH * scale);
+      const offsetX = Math.round((size - drawW) / 2);
+      const offsetY = Math.round((size - drawH) / 2);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+      // Export sebagai PNG agar transparansi tetap utuh & kompatibel 100% sebagai favicon laptop/iOS/Android
+      const finalDataUrl = canvas.toDataURL('image/png');
+      const finalBytes = estimateBase64Bytes(finalDataUrl);
+
+      if (finalBytes > LOGO_CONFIG.MAX_UPLOAD_BYTES) {
+        UI().showToast('Ukuran logo melebihi batas maksimal 2 MB.', 'error');
+        return;
+      }
+
+      const savedPercent = originalBytes > 0
+        ? Math.max(0, Math.round(((originalBytes - finalBytes) / originalBytes) * 100))
+        : 0;
+      const baseName = (file.name || 'logo-sekolah').replace(/\.[^.]+$/, '');
+
+      state.pendingLogo = {
+        base64Data: finalDataUrl,
+        mimeType: 'image/png',
+        fileName: baseName + '.png',
+        originalBytes: originalBytes,
+        finalBytes: finalBytes,
+        sizePx: size
+      };
+
+      updateLogoPreviewVisual(finalDataUrl, true);
+      dom.logoCompressMetrics.innerHTML =
+        '<strong>Optimasi Logo &amp; Favicon Selesai (' + size + ' &times; ' + size + ' px PNG)</strong><br>' +
+        'Sebelum: <strong>' + formatBytes(originalBytes) + '</strong> &rarr; ' +
+        'Sesudah: <strong>' + formatBytes(finalBytes) + '</strong> ' +
+        (savedPercent > 0 ? '(Hemat ' + savedPercent + '%)' : '(Siap pasang)');
+      dom.logoCompressBox.classList.remove('hidden');
+    } catch (err) {
+      UI().showToast(err.message || 'Gagal memproses gambar logo.', 'error');
+    }
+  }
+
+  function clearPendingLogo() {
+    state.pendingLogo = null;
+    dom.logoGalleryInput.value = '';
+    dom.logoCameraInput.value = '';
+    dom.logoCompressBox.classList.add('hidden');
+    const savedLogoUrl = (state.dashboard.settings && state.dashboard.settings.logo_url) || '';
+    updateLogoPreviewVisual(savedLogoUrl, false);
+  }
+
+  async function handleConfirmUploadLogo() {
+    if (!state.pendingLogo) return;
+
+    setButtonLoading(dom.uploadLogoConfirmBtn, true, 'Mengunggah...');
+    try {
+      const l = state.pendingLogo;
+      const res = await API.adminUploadLogo(l.base64Data, l.mimeType, l.fileName);
+      state.pendingLogo = null;
+      dom.logoGalleryInput.value = '';
+      dom.logoCameraInput.value = '';
+      dom.logoCompressBox.classList.add('hidden');
+
+      if (res && res.data && res.data.logo_url && UI().updateFavicon) {
+        UI().updateFavicon(res.data.logo_url);
+      }
+
+      UI().showToast(res.message || 'Logo website & favicon berhasil dipasang!', 'success');
+      await loadDashboardData();
+    } catch (err) {
+      handleAdminError(err, 'Gagal mengunggah logo website.');
+    } finally {
+      setButtonLoading(dom.uploadLogoConfirmBtn, false);
+    }
+  }
+
+  function handleRemoveLogo() {
+    openConfirmDeleteModal(
+      'Logo website & favicon kustom akan dihapus permanen dan kembali menggunakan ikon bawaan portal.',
+      async function () {
+        const res = await API.adminRemoveLogo();
+        state.pendingLogo = null;
+        if (UI().updateFavicon) UI().updateFavicon('');
+        UI().showToast(res.message || 'Logo kustom berhasil dihapus.', 'success');
       }
     );
   }
@@ -1033,7 +1227,6 @@
   }
 
   function bindEvents() {
-    // Fallback event listener jika dipicu lewat CustomEvent
     window.addEventListener('portal:open-admin', openEntry);
 
     // Login Admin
@@ -1118,7 +1311,7 @@
       }
     });
 
-    // Tab 4: Tampilan & Maskot
+    // Tab 4: Pengaturan, Maskot & Logo
     dom.settingsForm.addEventListener('submit', handleSaveSettingsSubmit);
     dom.setMaskotBingkai.addEventListener('change', function () {
       const previewUrl = state.pendingMascot
@@ -1127,6 +1320,7 @@
       updateMascotPreviewVisual(previewUrl, dom.setMaskotBingkai.value);
     });
 
+    // Event Maskot
     dom.pickMascotGalleryBtn.addEventListener('click', function () { dom.mascotGalleryInput.click(); });
     dom.pickMascotCameraBtn.addEventListener('click', function () { dom.mascotCameraInput.click(); });
     dom.mascotGalleryInput.addEventListener('change', function () {
@@ -1138,6 +1332,19 @@
     dom.uploadMascotConfirmBtn.addEventListener('click', handleConfirmUploadMascot);
     dom.cancelMascotSelectBtn.addEventListener('click', clearPendingMascot);
     dom.removeMascotBtn.addEventListener('click', handleRemoveMascot);
+
+    // Event Logo Website & Favicon
+    dom.pickLogoGalleryBtn.addEventListener('click', function () { dom.logoGalleryInput.click(); });
+    dom.pickLogoCameraBtn.addEventListener('click', function () { dom.logoCameraInput.click(); });
+    dom.logoGalleryInput.addEventListener('change', function () {
+      if (this.files && this.files[0]) processLogoFile(this.files[0]);
+    });
+    dom.logoCameraInput.addEventListener('change', function () {
+      if (this.files && this.files[0]) processLogoFile(this.files[0]);
+    });
+    dom.uploadLogoConfirmBtn.addEventListener('click', handleConfirmUploadLogo);
+    dom.cancelLogoSelectBtn.addEventListener('click', clearPendingLogo);
+    dom.removeLogoBtn.addEventListener('click', handleRemoveLogo);
 
     // Tab 5: Keamanan & Log
     dom.passwordForm.addEventListener('submit', handleChangePasswordsSubmit);
