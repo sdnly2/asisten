@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F7FB">
+  <meta name="description" content="Asisten Pencarian Cepat Layanan Digital SDN LAYUNGSARI 2 untuk orang tua, publik, dan guru.">
+  <title>SDN LAYUNGSARI 2 — Asisten Pencarian Cepat</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Latar Dekoratif Soft Modern -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="ambient-blob blob-1"></span>
+    <span class="ambient-blob blob-2"></span>
+    <span class="ambient-blob blob-3"></span>
+  </div>
+
+  <!-- ========================================================================
+       1. HALAMAN PUBLIK (BERSIH, TANPA TOMBOL LOGIN ADMIN)
+       ======================================================================== -->
+  <div id="publicView" class="public-view">
+    <!-- Pita Info "Sedang Berlangsung" Berjadwal Otomatis -->
+    <div id="announcementBar" class="announcement-bar hidden" role="region" aria-label="Pengumuman sedang berlangsung">
+      <div class="announcement-inner">
+        <span class="live-pill">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="announcementLabel">Sedang Berlangsung</span>
+        </span>
+        <div id="announcementContent" class="announcement-content">
+          <span id="announcementText" class="announcement-text"></span>
+        </div>
+        <div id="announcementNav" class="announcement-nav hidden">
+          <button type="button" id="announcementPrevBtn" class="ann-nav-btn" aria-label="Pengumuman sebelumnya">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <span id="announcementCounter" class="ann-counter">1/1</span>
+          <button type="button" id="announcementNextBtn" class="ann-nav-btn" aria-label="Pengumuman berikutnya">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kontainer Utama Terpusat -->
+    <main id="portalMain" class="portal-container">
+      <!-- Bagian Sapaan & Maskot Hidup -->
+      <header class="assistant-hero">
+        <!-- Panggung Maskot Interaktif -->
+        <div id="mascotStage" class="mascot-stage">
+          <div id="mascotBubble" class="mascot-bubble" role="status" aria-live="polite">
+            Halo! Ketik kebutuhan Anda di bawah ya.
+          </div>
+
+          <button type="button" id="mascotFrame" class="mascot-frame frame-bebas" aria-label="Maskot Asisten SDN LAYUNGSARI 2">
+            <!-- Ilustrasi Bawaan (Tampil jika admin belum mengunggah maskot kustom) -->
+            <svg id="defaultMascotSvg" class="mascot-default-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" fill="#E0ECFF"/>
+              <path d="M32 76C32 61.6406 43.6406 50 58 50H62C76.3594 50 88 61.6406 88 76V94C88 99.5228 83.5228 104 78 104H42C36.4772 104 32 99.5228 32 94V76Z" fill="#3B82F6"/>
+              <rect x="44" y="64" width="32" height="24" rx="12" fill="#FFFFFF"/>
+              <circle cx="53" cy="75" r="3.5" fill="#1E293B"/>
+              <circle cx="67" cy="75" r="3.5" fill="#1E293B"/>
+              <path d="M55.5 82C57 84 63 84 64.5 82" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M24 44L60 28L96 44L60 58L24 44Z" fill="#1E40AF"/>
+              <path d="M90 47V63" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="90" cy="66" r="4.5" fill="#F59E0B"/>
+              <circle cx="38" cy="36" r="4" fill="#34D399"/>
+              <circle cx="84" cy="26" r="3" fill="#FBBF24"/>
+            </svg>
+            <!-- Gambar Maskot Kustom dari Admin (PNG / JPG / WebP / GIF Animasi) -->
+            <img id="customMascotImg" class="mascot-custom-img hidden" src="" alt="Maskot SDN LAYUNGSARI 2" decoding="async">
+          </button>
+          <span class="mascot-shadow" aria-hidden="true"></span>
+        </div>
+
+        <!-- Judul Instansi (Sekaligus Pemicu Rahasia Admin: Ketuk/Klik 5x Cepat) -->
+        <h1 id="secretAdminTrigger" class="school-title">SDN LAYUNGSARI 2</h1>
+        <p id="heroGreeting" class="hero-greeting">Hari ini sedang mencari layanan apa?</p>
+        <p id="heroSubtitle" class="hero-subtitle">Asisten Pencarian Cepat Layanan Sekolah</p>
+      </header>
+
+      <!-- Kotak Pencarian Spotlight & Tombol Cepat -->
+      <section class="search-section" aria-label="Pencarian cepat layanan">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Coba ketik: nilai, rapor, akte, guru..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Cari layanan sekolah"
+          >
+          <button type="button" id="clearSearchBtn" class="clear-search-btn hidden" aria-label="Hapus pencarian">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Tombol Jalan Pintas (Quick Chips) -->
+        <div id="quickChipsContainer" class="quick-chips" aria-label="Pilihan kebutuhan cepat"></div>
+      </section>
+
+      <!-- Pemberitahuan Status Koneksi / Konfigurasi -->
+      <div id="publicStatusBanner" class="status-banner hidden" role="alert"></div>
+
+      <!-- Area Hasil Pencarian / Layanan -->
+      <section id="resultsSection" class="results-section hidden" aria-live="polite">
+        <div class="results-header">
+          <div class="results-heading-group">
+            <h2 id="resultsHeading" class="results-heading">Rekomendasi Layanan</h2>
+            <span id="resultsCount" class="results-count">0 layanan</span>
+          </div>
+          <button type="button" id="resetViewBtn" class="text-action-btn">Tutup</button>
+        </div>
+
+        <!-- Daftar Kartu Layanan -->
+        <div id="resultsList" class="results-list"></div>
+
+        <!-- Tampilan Jika Pencarian Tidak Ditemukan -->
+        <div id="emptySearchState" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </div>
+          <h3 class="empty-title">Belum ada layanan yang cocok</h3>
+          <p id="emptySearchMessage" class="empty-desc">Coba gunakan kata kunci yang lebih singkat, atau pilih layanan populer di bawah ini.</p>
+          <div id="fallbackSuggestions" class="fallback-suggestions"></div>
+          <button type="button" id="emptyShowAllBtn" class="btn btn-soft-primary">Lihat Semua Layanan</button>
+        </div>
+      </section>
+
+      <!-- Pintu Cadangan: Lihat Semua Layanan -->
+      <div class="all-services-wrap">
+        <button type="button" id="toggleAllServicesBtn" class="btn-all-services">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span id="toggleAllServicesLabel">Lihat Semua Layanan</span>
+        </button>
+      </div>
+
+      <!-- Footer Bersih -->
+      <footer class="portal-footer">
+        <p id="footerSchoolText">Portal Layanan Digital SDN LAYUNGSARI 2</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       2. PANEL ADMIN (TERSEMBUNYI, MUNCUL SETELAH VERIFIKASI LOGIN)
+       ======================================================================== -->
+  <div id="adminView" class="admin-view hidden" aria-label="Panel Pengelolaan Admin">
+    <header class="admin-topbar">
+      <div class="admin-topbar-inner">
+        <div class="admin-brand">
+          <span class="admin-badge">ADMIN</span>
+          <div>
+            <h2 id="adminTopTitle" class="admin-title">Panel SDN LAYUNGSARI 2</h2>
+            <p id="adminSyncInfo" class="admin-sync-info">Memuat data...</p>
+          </div>
+        </div>
+
+        <div class="admin-top-actions">
+          <button type="button" id="adminRefreshBtn" class="btn btn-ghost btn-sm" title="Muat ulang data">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            <span>Segarkan</span>
+          </button>
+          <a id="adminSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            <span>Database</span>
+          </a>
+          <button type="button" id="adminBackToPublicBtn" class="btn btn-soft-primary btn-sm">Lihat Portal</button>
+          <button type="button" id="adminLogoutBtn" class="btn btn-danger-soft btn-sm">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="admin-body">
+      <!-- Ringkasan Statistik -->
+      <section id="adminStatsGrid" class="stats-grid" aria-label="Ringkasan statistik portal">
+        <div class="stat-card">
+          <span class="stat-label">Total Tautan</span>
+          <strong id="statTotalLinks" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Aktif Publik</span>
+          <strong id="statActiveLinks" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Khusus Guru</span>
+          <strong id="statTeacherLinks" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Info Berlangsung</span>
+          <strong id="statLiveAnn" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Klik</span>
+          <strong id="statTotalClicks" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Pencarian Kosong</span>
+          <strong id="statFailedSearches" class="stat-value">0</strong>
+        </div>
+      </section>
+
+      <!-- Navigasi Tab Admin -->
+      <nav class="admin-tabs" role="tablist" aria-label="Menu pengelolaan admin">
+        <button type="button" class="admin-tab active" data-tab="links" role="tab" aria-selected="true">Tautan</button>
+        <button type="button" class="admin-tab" data-tab="announcements" role="tab" aria-selected="false">Pengumuman</button>
+        <button type="button" class="admin-tab" data-tab="chips" role="tab" aria-selected="false">Tombol Cepat</button>
+        <button type="button" class="admin-tab" data-tab="appearance" role="tab" aria-selected="false">Maskot &amp; Tampilan</button>
+        <button type="button" class="admin-tab" data-tab="security" role="tab" aria-selected="false">Keamanan &amp; Log</button>
+      </nav>
+
+      <!-- TAB 1: KELOLA TAUTAN -->
+      <section id="tabPanelLinks" class="admin-tab-panel active" data-panel="links">
+        <div class="panel-toolbar">
+          <div class="panel-toolbar-left">
+            <input type="search" id="adminLinkSearch" class="form-control compact-input" placeholder="Cari tautan di panel admin...">
+            <select id="adminLinkStatusFilter" class="form-control compact-select" aria-label="Filter status tautan">
+              <option value="ALL">Semua Status</option>
+              <option value="Aktif">Aktif</option>
+              <option value="Guru">Khusus Guru</option>
+              <option value="Segera Dibuka">Segera Dibuka</option>
+              <option value="Disembunyikan">Disembunyikan</option>
+            </select>
+          </div>
+          <button type="button" id="addLinkBtn" class="btn btn-primary">+ Tambah Tautan</button>
+        </div>
+        <div id="adminLinksList" class="admin-card-list"></div>
+      </section>
+
+      <!-- TAB 2: KELOLA PENGUMUMAN BERJADWAL -->
+      <section id="tabPanelAnnouncements" class="admin-tab-panel" data-panel="announcements">
+        <div class="panel-toolbar">
+          <p class="panel-hint">Pengumuman otomatis tampil saat memasuki waktu mulai dan otomatis hilang setelah melewati waktu berakhir (WIB).</p>
+          <button type="button" id="addAnnouncementBtn" class="btn btn-primary">+ Tambah Pengumuman</button>
+        </div>
+        <div id="adminAnnouncementsList" class="admin-card-list"></div>
+      </section>
+
+      <!-- TAB 3: KELOLA TOMBOL CEPAT (QUICK CHIPS) -->
+      <section id="tabPanelChips" class="admin-tab-panel" data-panel="chips">
+        <div class="panel-toolbar">
+          <p class="panel-hint">Tombol jalan pintas satu ketuk di bawah kotak pencarian agar orang tua tidak perlu mengetik.</p>
+          <button type="button" id="addChipBtn" class="btn btn-primary">+ Tambah Tombol Cepat</button>
+        </div>
+        <div id="adminChipsList" class="admin-card-list"></div>
+      </section>
+
+      <!-- TAB 4: MASKOT & TAMPILAN -->
+      <section id="tabPanelAppearance" class="admin-tab-panel" data-panel="appearance">
+        <div class="admin-two-col">
+          <!-- Kartu Identitas & Sapaan -->
+          <div class="admin-box">
+            <h3 class="box-title">Identitas &amp; Sapaan Portal</h3>
+            <form id="settingsForm" class="admin-form">
+              <div class="form-group">
+                <label for="setNamaInstansi">Nama Instansi / Judul Utama</label>
+                <input type="text" id="setNamaInstansi" class="form-control" required maxlength="80">
+              </div>
+              <div class="form-group">
+                <label for="setSapaanAwal">Kalimat Sapaan Utama</label>
+                <input type="text" id="setSapaanAwal" class="form-control" required maxlength="120">
+              </div>
+              <div class="form-group">
+                <label for="setSubjudul">Subjudul Singkat</label>
+                <input type="text" id="setSubjudul" class="form-control" maxlength="120">
+              </div>
+              <div class="form-row-inline">
+                <label class="switch-label">
+                  <input type="checkbox" id="setMaskotAktif" checked>
+                  <span>Tampilkan ilustrasi maskot di halaman depan</span>
+                </label>
+              </div>
+              <div class="form-group">
+                <label for="setMaskotBingkai">Gaya Tampilan Gambar Maskot</label>
+                <select id="setMaskotBingkai" class="form-control">
+                  <option value="bebas">Bebas Transparan (Tanpa Bingkai — cocok untuk PNG/GIF transparan)</option>
+                  <option value="lingkaran">Bingkai Lingkaran Lembut (Cocok untuk foto/gambar berlatar)</option>
+                </select>
+              </div>
+              <div class="form-actions">
+                <button type="submit" id="saveSettingsBtn" class="btn btn-primary">Simpan Pengaturan Tampilan</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Kartu Unggah & Kompresi Maskot -->
+          <div class="admin-box">
+            <h3 class="box-title">Ilustrasi Maskot "Hidup"</h3>
+            <p class="box-desc">Unggah gambar maskot sekolah (PNG transparan, JPG, WebP, atau GIF animasi). Gambar non-GIF otomatis dikompresi agar tetap ringan di HP.</p>
+
+            <div class="mascot-preview-stage">
+              <div id="adminMascotPreviewFrame" class="mascot-frame frame-bebas preview-mode">
+                <img id="adminMascotPreviewImg" class="mascot-custom-img hidden" src="" alt="Pratinjau Maskot">
+                <span id="adminMascotPlaceholder" class="mascot-preview-empty">Menggunakan Maskot Bawaan</span>
+              </div>
+              <span class="mascot-shadow" aria-hidden="true"></span>
+            </div>
+
+            <div class="upload-btn-group">
+              <button type="button" id="pickMascotGalleryBtn" class="btn btn-soft-primary">Pilih dari Galeri</button>
+              <button type="button" id="pickMascotCameraBtn" class="btn btn-ghost">Ambil dari Kamera</button>
+              <input type="file" id="mascotGalleryInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+              <input type="file" id="mascotCameraInput" accept="image/*" capture="environment" class="hidden">
+            </div>
+
+            <!-- Info Metrik Sebelum & Sesudah Kompresi -->
+            <div id="mascotCompressBox" class="compress-info-box hidden">
+              <div id="mascotCompressMetrics" class="compress-metrics"></div>
+              <div class="compress-actions">
+                <button type="button" id="uploadMascotConfirmBtn" class="btn btn-primary btn-sm">Unggah &amp; Pasang Maskot</button>
+                <button type="button" id="cancelMascotSelectBtn" class="btn btn-ghost btn-sm">Batal</button>
+              </div>
+            </div>
+
+            <div class="mascot-remove-row">
+              <button type="button" id="removeMascotBtn" class="btn btn-danger-soft btn-sm hidden">Hapus Maskot Kustom</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: KEAMANAN & LOG PENCARIAN -->
+      <section id="tabPanelSecurity" class="admin-tab-panel" data-panel="security">
+        <div class="admin-two-col">
+          <!-- Kartu Ganti Password -->
+          <div class="admin-box">
+            <h3 class="box-title">Pengaturan Password</h3>
+            <p class="box-desc">Password Admin dan Password Bawaan Tautan Guru dipisahkan agar aman saat kode guru dibagikan ke rekan pengajar.</p>
+
+            <form id="passwordForm" class="admin-form">
+              <div class="form-group">
+                <label for="currentAdminPass">Password Admin Saat Ini <span class="req">*</span></label>
+                <div class="password-input-wrap">
+                  <input type="password" id="currentAdminPass" class="form-control" required autocomplete="current-password" placeholder="Masukkan password admin saat ini">
+                  <button type="button" class="toggle-pass-btn" data-target="currentAdminPass" aria-label="Tampilkan atau sembunyikan password"></button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="newAdminPass">Password Admin Baru <span class="opt">(opsional)</span></label>
+                <div class="password-input-wrap">
+                  <input type="password" id="newAdminPass" class="form-control" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin diganti">
+                  <button type="button" class="toggle-pass-btn" data-target="newAdminPass" aria-label="Tampilkan atau sembunyikan password"></button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="newTeacherDefaultPass">Password Bawaan Tautan Guru Baru <span class="opt">(opsional)</span></label>
+                <div class="password-input-wrap">
+                  <input type="password" id="newTeacherDefaultPass" class="form-control" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin diganti">
+                  <button type="button" class="toggle-pass-btn" data-target="newTeacherDefaultPass" aria-label="Tampilkan atau sembunyikan password"></button>
+                </div>
+                <small class="field-help">Dipakai otomatis pada tautan berstatus Guru yang tidak diisi password khusus.</small>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="savePasswordsBtn" class="btn btn-primary">Perbarui Password</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Kartu Log Pencarian Tidak Ketemu -->
+          <div class="admin-box">
+            <div class="box-header-inline">
+              <div>
+                <h3 class="box-title">Pencarian yang Belum Ketemu</h3>
+                <p class="box-desc">Kata kunci yang diketik pengunjung tetapi tidak menghasilkan layanan. Gunakan untuk melengkapi <em>tags</em> tautan.</p>
+              </div>
+              <button type="button" id="clearSearchLogsBtn" class="btn btn-danger-soft btn-sm">Kosongkan</button>
+            </div>
+            <div id="adminSearchLogsList" class="search-logs-list"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       3. KUMPULAN MODAL (PUBLIK & ADMIN)
+       ======================================================================== -->
+
+  <!-- MODAL A: VERIFIKASI PASSWORD TAUTAN KHUSUS GURU -->
+  <div id="teacherAuthModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="teacherModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon-pill pill-purple" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          </span>
+          <div>
+            <h3 id="teacherModalTitle" class="modal-title">Akses Khusus Guru</h3>
+            <p id="teacherModalSubtitle" class="modal-subtitle">Masukkan password untuk melanjutkan.</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="teacherAuthModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="teacherAuthForm" class="modal-body">
+        <p id="teacherTargetInfo" class="modal-context-chip"></p>
+        <div class="form-group">
+          <label for="teacherPassInput">Password Tautan Guru</label>
+          <div class="password-input-wrap">
+            <input type="password" id="teacherPassInput" class="form-control" required autocomplete="off" placeholder="Ketik password lalu tekan Enter">
+            <button type="button" class="toggle-pass-btn" data-target="teacherPassInput" aria-label="Tampilkan atau sembunyikan password"></button>
+          </div>
+        </div>
+        <div id="teacherAuthError" class="form-error hidden" role="alert"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="teacherAuthModal">Batal</button>
+          <button type="submit" id="teacherAuthSubmitBtn" class="btn btn-primary">Verifikasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL B: BAGIKAN / SALIN TAUTAN -->
+  <div id="shareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3 id="shareModalTitle" class="modal-title">Bagikan Layanan</h3>
+          <p id="shareTargetName" class="modal-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="shareModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="shareProtectedNote" class="protected-note hidden">
+          Tautan ini berstatus <strong>Khusus Guru</strong>. Verifikasi password diperlukan sebelum menyalin atau membagikan alamat aslinya.
+        </p>
+        <div class="share-actions-stack">
+          <button type="button" id="shareCopyBtn" class="share-action-card">
+            <span class="share-action-icon icon-blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            </span>
+            <span class="share-action-text">
+              <strong>Salin Tautan</strong>
+              <small>Simpan alamat link ke papan klip</small>
+            </span>
+          </button>
+
+          <button type="button" id="shareWaBtn" class="share-action-card">
+            <span class="share-action-icon icon-emerald">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+            </span>
+            <span class="share-action-text">
+              <strong>Kirim ke WhatsApp</strong>
+              <small>Bagikan beserta pesan pengantar rapi</small>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL C: LOGIN ADMIN TERSEMBUNYI -->
+  <div id="adminLoginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3 id="adminLoginTitle" class="modal-title">Masuk Panel Admin</h3>
+          <p class="modal-subtitle">SDN LAYUNGSARI 2</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="adminLoginModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="adminLoginForm" class="modal-body">
+        <div class="form-group">
+          <label for="adminPassInput">Password Admin</label>
+          <div class="password-input-wrap">
+            <input type="password" id="adminPassInput" class="form-control" required autocomplete="current-password" placeholder="Masukkan password admin">
+            <button type="button" class="toggle-pass-btn" data-target="adminPassInput" aria-label="Tampilkan atau sembunyikan password"></button>
+          </div>
+        </div>
+        <div id="adminLoginError" class="form-error hidden" role="alert"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="adminLoginModal">Batal</button>
+          <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL D: FORM TAMBAH / EDIT TAUTAN -->
+  <div id="linkFormModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="linkFormTitle">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h3 id="linkFormTitle" class="modal-title">Tambah Tautan</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="linkFormModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="linkForm" class="modal-body">
+        <input type="hidden" id="linkId">
+
+        <div class="form-group">
+          <label for="linkJudul">Nama Portal / Website <span class="req">*</span></label>
+          <input type="text" id="linkJudul" class="form-control" required maxlength="100" placeholder="Contoh: Portal Nilai & Kehadiran Siswa">
+        </div>
+
+        <div class="form-group">
+          <label for="linkDeskripsi">Penjelasan Singkat (Kapan Dipakai)</label>
+          <textarea id="linkDeskripsi" class="form-control" rows="2" maxlength="220" placeholder="Contoh: Pantau nilai bulanan dan rekap absen siswa setiap akhir bulan."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="linkUrl">Alamat URL Website <span id="linkUrlReq" class="req">*</span></label>
+          <input type="url" id="linkUrl" class="form-control" placeholder="https://...">
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="linkStatus">Status Akses</label>
+            <select id="linkStatus" class="form-control">
+              <option value="Aktif">Aktif (Terbuka untuk Publik)</option>
+              <option value="Guru">Guru (Terkunci Password &amp; Anti-Intip)</option>
+              <option value="Segera Dibuka">Segera Dibuka (Tampil Info Saja)</option>
+              <option value="Disembunyikan">Disembunyikan (Arsip)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="linkKategori">Label Kategori</label>
+            <input type="text" id="linkKategori" class="form-control" maxlength="40" placeholder="Contoh: Perkembangan, Berkas">
+          </div>
+        </div>
+
+        <!-- Muncul Otomatis Jika Status = Guru -->
+        <div id="linkTeacherPassGroup" class="form-group teacher-pass-box hidden">
+          <label for="linkPasswordKhusus">Password Khusus Tautan Ini <span class="opt">(opsional)</span></label>
+          <div class="password-input-wrap">
+            <input type="password" id="linkPasswordKhusus" class="form-control" autocomplete="new-password" placeholder="Kosongkan untuk pakai Password Bawaan Guru">
+            <button type="button" class="toggle-pass-btn" data-target="linkPasswordKhusus" aria-label="Tampilkan atau sembunyikan password"></button>
+          </div>
+          <small class="field-help">Jika dikosongkan, sistem otomatis memakai Password Bawaan Guru (awal: 20220454).</small>
+        </div>
+
+        <div class="form-group">
+          <label for="linkTags">Kata Kunci Pencarian Awam (<em>Tags</em>)</label>
+          <input type="text" id="linkTags" class="form-control" placeholder="Pisahkan dengan koma, misal: nilai, rapor, absen, kehadiran">
+          <small class="field-help">Bantu asisten mengenali istilah sehari-hari yang sering diketik orang tua.</small>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="linkIkon">Ikon</label>
+            <select id="linkIkon" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label for="linkWarna">Warna Aksen</label>
+            <select id="linkWarna" class="form-control">
+              <option value="blue">Biru Lembut</option>
+              <option value="emerald">Hijau Zamrud</option>
+              <option value="amber">Kuning Hangat</option>
+              <option value="purple">Ungu Pastel</option>
+              <option value="rose">Merah Muda</option>
+              <option value="slate">Abu Modern</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="linkUrutan">Urutan</label>
+            <input type="number" id="linkUrutan" class="form-control" min="1" value="1">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="linkFormModal">Batal</button>
+          <button type="submit" id="saveLinkBtn" class="btn btn-primary">Simpan Tautan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL E: FORM TAMBAH / EDIT PENGUMUMAN -->
+  <div id="announcementFormModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="announcementFormTitle">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h3 id="announcementFormTitle" class="modal-title">Tambah Pengumuman</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="announcementFormModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="announcementForm" class="modal-body">
+        <input type="hidden" id="annId">
+
+        <div class="form-group">
+          <label for="annLabel">Label Lencana</label>
+          <input type="text" id="annLabel" class="form-control" maxlength="30" value="Sedang Berlangsung" placeholder="Sedang Berlangsung">
+        </div>
+
+        <div class="form-group">
+          <label for="annTeks">Isi Teks Pengumuman <span class="req">*</span></label>
+          <textarea id="annTeks" class="form-control" rows="2" required maxlength="180" placeholder="Contoh: Pengisian Verifikasi Data NISN dibuka sampai Jumat pukul 15.00 WIB."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="annUrl">Tautan Tujuan <span class="opt">(opsional)</span></label>
+          <input type="url" id="annUrl" class="form-control" placeholder="https://... (kosongkan jika hanya info teks)">
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="annMulai">Waktu Mulai (WIB) <span class="req">*</span></label>
+            <input type="datetime-local" id="annMulai" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="annSelesai">Waktu Berakhir (WIB) <span class="req">*</span></label>
+            <input type="datetime-local" id="annSelesai" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-row-inline">
+          <label class="switch-label">
+            <input type="checkbox" id="annAktif" checked>
+            <span>Aktifkan jadwal pengumuman ini</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="announcementFormModal">Batal</button>
+          <button type="submit" id="saveAnnouncementBtn" class="btn btn-primary">Simpan Pengumuman</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL F: FORM TAMBAH / EDIT TOMBOL CEPAT -->
+  <div id="chipFormModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="chipFormTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="chipFormTitle" class="modal-title">Tambah Tombol Cepat</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="chipFormModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="chipForm" class="modal-body">
+        <input type="hidden" id="chipId">
+
+        <div class="form-group">
+          <label for="chipNama">Nama Tombol <span class="req">*</span></label>
+          <input type="text" id="chipNama" class="form-control" required maxlength="35" placeholder="Contoh: Nilai & Absen">
+        </div>
+
+        <div class="form-group">
+          <label for="chipTargetKata">Kata Kunci Pencarian Target <span class="req">*</span></label>
+          <input type="text" id="chipTargetKata" class="form-control" required maxlength="50" placeholder="Contoh: nilai">
+          <small class="field-help">Saat tombol diketuk, asisten otomatis mencari layanan sesuai kata kunci ini.</small>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="chipWarna">Warna Pastel</label>
+            <select id="chipWarna" class="form-control">
+              <option value="blue">Biru Pastel</option>
+              <option value="emerald">Hijau Pastel</option>
+              <option value="amber">Kuning Pastel</option>
+              <option value="purple">Ungu Pastel</option>
+              <option value="rose">Merah Muda Pastel</option>
+              <option value="slate">Abu Lembut</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="chipUrutan">Urutan</label>
+            <input type="number" id="chipUrutan" class="form-control" min="1" value="1">
+          </div>
+        </div>
+
+        <div class="form-row-inline">
+          <label class="switch-label">
+            <input type="checkbox" id="chipAktif" checked>
+            <span>Tampilkan tombol di halaman depan</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="chipFormModal">Batal</button>
+          <button type="submit" id="saveChipBtn" class="btn btn-primary">Simpan Tombol</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL G: KONFIRMASI HAPUS KETIK "hapus" -->
+  <div id="confirmDeleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmDeleteTitle" class="modal-title text-danger">Konfirmasi Hapus Permanen</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="confirmDeleteModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="confirmDeleteForm" class="modal-body">
+        <p id="confirmDeleteMessage" class="confirm-delete-msg">Data yang dihapus tidak dapat dikembalikan.</p>
+        <div class="form-group">
+          <label for="confirmDeleteInput">Ketik <strong>hapus</strong> untuk melanjutkan:</label>
+          <input type="text" id="confirmDeleteInput" class="form-control" autocomplete="off" placeholder="Ketik: hapus">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="confirmDeleteModal">Batal</button>
+          <button type="submit" id="confirmDeleteSubmitBtn" class="btn btn-danger" disabled>Hapus Permanen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notifikasi Toast Mengambang -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Urutan Muat Script -->
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="app-public.js"></script>
+  <script src="app-admin.js"></script>
+</body>
+</html>
