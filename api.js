@@ -1,13 +1,10 @@
 /**
  * ============================================================================
  * PORTAL ASISTEN PENCARIAN CEPAT - SDN LAYUNGSARI 2
- * Modul Komunikasi API & Cache Lokal - File: api.js
+ * Modul Komunikasi API & Cache Lokal - File: api.js (v1.1.0)
  * ============================================================================
- * Tugas Utama:
- * 1. Menghubungkan frontend GitHub Pages dengan Code.gs (Google Apps Script)
- * 2. Menyimpan cache data publik agar tampilan muncul instan tanpa tunggu lama
- * 3. Mengelola token sesi admin serta menangani status UNAUTHORIZED otomatis
- * 4. Menyediakan fungsi terstruktur untuk seluruh fitur publik & panel admin
+ * Pembaruan v1.1.0:
+ * - Penambahan endpoint adminUploadLogo & adminRemoveLogo untuk Logo & Favicon
  * ============================================================================
  */
 
@@ -202,7 +199,6 @@
       try {
         json = JSON.parse(text);
       } catch (parseErr) {
-        // Biasanya terjadi jika akses Deploy GAS belum disetel ke "Siapa saja (Anyone)"
         if (text && (text.indexOf('<!DOCTYPE html>') !== -1 || text.indexOf('<html') !== -1)) {
           throw createApiError(
             'Server tidak mengembalikan data JSON. Pastikan Deploy Web App GAS disetel ke "Siapa saja (Anyone)".',
@@ -273,7 +269,6 @@
     return res.data;
   }
 
-  // Pencatatan klik berjalan diam-diam di latar belakang tanpa mengganggu pengguna
   function trackClick(id) {
     if (!id || !isConfigured()) return;
     requestServer('trackClick', { id: id }, { timeoutMs: 10000 }).catch(function () {
@@ -281,7 +276,6 @@
     });
   }
 
-  // Pencatatan kata kunci yang tidak ditemukan berjalan diam-diam di latar belakang
   function logFailedSearch(keyword) {
     const clean = String(keyword || '').trim();
     if (clean.length < 2 || !isConfigured()) return;
@@ -397,7 +391,7 @@
       },
       {
         requireAuth: true,
-        timeoutMs: 45000 // Waktu tunggu lebih longgar untuk unggah gambar/GIF maskot
+        timeoutMs: 45000
       }
     );
     clearPublicCache();
@@ -406,6 +400,29 @@
 
   async function adminRemoveMascot() {
     const res = await requestServer('adminRemoveMascot', {}, { requireAuth: true });
+    clearPublicCache();
+    return res;
+  }
+
+  async function adminUploadLogo(base64Data, mimeType, fileName) {
+    const res = await requestServer(
+      'adminUploadLogo',
+      {
+        base64Data: base64Data,
+        mimeType: mimeType,
+        fileName: fileName
+      },
+      {
+        requireAuth: true,
+        timeoutMs: 45000
+      }
+    );
+    clearPublicCache();
+    return res;
+  }
+
+  async function adminRemoveLogo() {
+    const res = await requestServer('adminRemoveLogo', {}, { requireAuth: true });
     clearPublicCache();
     return res;
   }
@@ -458,6 +475,8 @@
     adminSaveSettings: adminSaveSettings,
     adminUploadMascot: adminUploadMascot,
     adminRemoveMascot: adminRemoveMascot,
+    adminUploadLogo: adminUploadLogo,
+    adminRemoveLogo: adminRemoveLogo,
     adminChangePasswords: adminChangePasswords,
     adminClearSearchLogs: adminClearSearchLogs
   });
