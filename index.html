@@ -14,10 +14,13 @@
   <link id="dynamicShortcutIcon" rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Cpath d='M14 27L32 18L50 27L32 36L14 27Z' fill='%23FFFFFF'/%3E%3Cpath d='M21 33V43C21 45.8 25.9 48 32 48C38.1 48 43 45.8 43 43V33L32 38.5L21 33Z' fill='%23DBEAFE'/%3E%3Ccircle cx='48' cy='41' r='3.5' fill='%23FBBF24'/%3E%3C/svg%3E">
   <link id="dynamicAppleIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Cpath d='M14 27L32 18L50 27L32 36L14 27Z' fill='%23FFFFFF'/%3E%3Cpath d='M21 33V43C21 45.8 25.9 48 32 48C38.1 48 43 45.8 43 43V33L32 38.5L21 33Z' fill='%23DBEAFE'/%3E%3Ccircle cx='48' cy='41' r='3.5' fill='%23FBBF24'/%3E%3C/svg%3E">
 
+  <!-- Pemanasan Koneksi Lebih Awal (Percepatan Loading) -->
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.1.0">
+  <link rel="stylesheet" href="styles.css?v=1.2.0">
 </head>
 <body>
   <!-- Latar Dekoratif Soft Modern -->
@@ -28,9 +31,32 @@
   </div>
 
   <!-- ========================================================================
+       0. TIRAI LOADING PROFESIONAL (BLUR CURTAIN + ANIMASI + KALIMAT UNIK)
+       ======================================================================== -->
+  <div id="portalLoader" class="portal-loader" role="status" aria-live="polite" aria-label="Menyiapkan portal sekolah">
+    <div class="loader-card">
+      <div class="loader-visual" aria-hidden="true">
+        <span class="loader-ring"></span>
+        <span class="loader-ring-glow"></span>
+        <span class="loader-core">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path>
+            <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
+          </svg>
+        </span>
+      </div>
+      <span id="loaderSchoolName" class="loader-school">SDN LAYUNGSARI 2</span>
+      <p id="loaderMessage" class="loader-message">Sebentar ya, asistennya lagi dipanggil nih...</p>
+      <div class="loader-bar" aria-hidden="true">
+        <span class="loader-bar-fill"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
        1. HALAMAN PUBLIK (BERSIH, TANPA TOMBOL LOGIN ADMIN)
        ======================================================================== -->
-  <div id="publicView" class="public-view">
+  <div id="publicView" class="public-view is-loading-blur">
     <!-- Pita Info "Sedang Berlangsung" Berjadwal Otomatis + Teks Berjalan -->
     <div id="announcementBar" class="announcement-bar hidden" role="region" aria-label="Pengumuman sedang berlangsung">
       <div class="announcement-inner">
@@ -61,7 +87,7 @@
     <main id="portalMain" class="portal-container">
       <!-- Bagian Sapaan, Logo & Maskot Hidup -->
       <header class="assistant-hero">
-        <!-- Panggung Maskot Interaktif (Diperbesar) -->
+        <!-- Panggung Maskot Interaktif -->
         <div id="mascotStage" class="mascot-stage">
           <div id="mascotBubble" class="mascot-bubble" role="status" aria-live="polite">
             Halo! Ketik kebutuhan Anda di bawah ya.
@@ -830,7 +856,7 @@
   <!-- Urutan Muat Script -->
   <script src="config.js"></script>
   <script src="api.js?v=1.1.0"></script>
-  <script src="app-public.js?v=1.1.0"></script>
+  <script src="app-public.js?v=1.2.0"></script>
   <script src="app-admin.js?v=1.1.0"></script>
 </body>
 </html>
