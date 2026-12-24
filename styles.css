@@ -1,12 +1,11 @@
 /* ============================================================================
  * PORTAL ASISTEN PENCARIAN CEPAT - SDN LAYUNGSARI 2
- * Stylesheet Soft Modern & Responsif (HP + Desktop) - File: styles.css (v1.1.0)
+ * Stylesheet Soft Modern & Responsif (HP + Desktop) - File: styles.css (v1.2.0)
  * ============================================================================
- * Pembaruan v1.1.0:
- * - Ukuran maskot diperbesar di desktop, HP, mode fokus, & pratinjau admin
- * - Animasi teks berjalan (marquee) halus untuk pita pengumuman
- * - Tata letak Logo Website di header & kartu pratinjau Logo/Favicon di admin
- * - Gaya input berawalan otomatis untuk editor kalimat Bubble Maskot
+ * Pembaruan v1.2.0:
+ * - Tirai loading profesional (frosted blur curtain + animasi cincin & bar)
+ * - Transisi buka layar mulus (unblur & scale) saat data portal sudah siap
+ * - Mempertahankan seluruh gaya v1.1.0 (maskot besar, marquee, logo/favicon)
  * ============================================================================ */
 
 :root {
@@ -193,6 +192,151 @@ svg {
 }
 
 /* ============================================================================
+ * 2B. TIRAI LOADING PROFESIONAL (BLUR CURTAIN + ANIMASI SOFT MODERN)
+ * ============================================================================ */
+
+.portal-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(244, 247, 253, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 1;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+}
+
+.portal-loader.is-hiding {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-card {
+  width: min(350px, 100%);
+  padding: 28px 24px 24px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 22px 50px rgba(37, 99, 235, 0.14), 0 6px 18px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transform: scale(1) translateY(0);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.portal-loader.is-hiding .loader-card {
+  transform: scale(0.95) translateY(-8px);
+  opacity: 0;
+}
+
+.loader-visual {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.loader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(37, 99, 235, 0.14);
+  border-top-color: var(--primary);
+  border-right-color: #7c3aed;
+  animation: loaderSpin 1s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+
+.loader-ring-glow {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.22) 0%, rgba(124, 58, 237, 0) 70%);
+  animation: loaderPulse 2.1s ease-in-out infinite;
+}
+
+.loader-core {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #eff6ff 0%, #ede9fe 100%);
+  border: 1px solid rgba(191, 219, 254, 0.8);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
+  animation: loaderSparkle 2s ease-in-out infinite;
+}
+
+.loader-core svg {
+  width: 22px;
+  height: 22px;
+}
+
+.loader-school {
+  display: inline-block;
+  padding: 3px 11px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.loader-message {
+  margin: 0 0 16px;
+  min-height: 2.8em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.45;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.loader-message.is-swapping {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.loader-bar {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.loader-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -45%;
+  width: 45%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #60a5fa 0%, #2563eb 55%, #7c3aed 100%);
+  animation: loaderBarSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ============================================================================
  * 3. PITA PENGUMUMAN "SEDANG BERLANGSUNG" + TEKS BERJALAN (MARQUEE)
  * ============================================================================ */
 
@@ -341,13 +485,29 @@ svg {
 }
 
 /* ============================================================================
- * 4. HALAMAN UTAMA PUBLIK (CENTERED FOCUS, LOGO & MASKOT DIPERBESAR)
+ * 4. HALAMAN UTAMA PUBLIK (CENTERED FOCUS, BLUR REVEAL, LOGO & MASKOT BESAR)
  * ============================================================================ */
 
 .public-view {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  filter: blur(0px);
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    filter 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease;
+}
+
+/* Saat sedang loading awal, layar asli tampil buram di belakang kartu loader */
+.public-view.is-loading-blur {
+  filter: blur(11px);
+  transform: scale(1.015);
+  opacity: 0.72;
+  pointer-events: none;
+  user-select: none;
 }
 
 .portal-container {
@@ -2200,6 +2360,27 @@ textarea.form-control {
  * 11. ANIMASI KEYFRAMES
  * ============================================================================ */
 
+@keyframes loaderSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes loaderPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.55; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes loaderSparkle {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.06) rotate(4deg); }
+}
+
+@keyframes loaderBarSlide {
+  0% { left: -45%; width: 42%; }
+  50% { left: 28%; width: 52%; }
+  100% { left: 105%; width: 42%; }
+}
+
 @keyframes announcementMarquee {
   0% {
     transform: translateX(0);
@@ -2308,6 +2489,15 @@ textarea.form-control {
 }
 
 @media (max-width: 640px) {
+  .loader-card {
+    padding: 24px 20px 20px;
+    border-radius: 22px;
+  }
+
+  .loader-message {
+    font-size: 0.87rem;
+  }
+
   .announcement-bar {
     padding: 8px 12px;
   }
@@ -2483,7 +2673,11 @@ textarea.form-control {
   .mascot-frame,
   .mascot-shadow,
   .live-dot,
-  .announcement-track.is-scrolling {
+  .announcement-track.is-scrolling,
+  .loader-ring,
+  .loader-ring-glow,
+  .loader-core,
+  .loader-bar-fill {
     animation: none;
   }
 }
