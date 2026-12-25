@@ -1,14 +1,12 @@
 /**
  * ============================================================================
  * PORTAL ASISTEN PENCARIAN CEPAT - SDN LAYUNGSARI 2
- * Logika Panel Pengelolaan Admin - File: app-admin.js (v1.3.0)
+ * Logika Panel Pengelolaan Admin - File: app-admin.js (v1.3.1)
  * ============================================================================
- * Pembaruan v1.3.0:
- * - Overlay animasi loading proses (simpan, tambah, edit, hapus, unggah, segarkan)
- *   yang tampil hingga daftar data terbaru selesai diperbarui di layar
- * - Penambahan otomatis protokol https:// untuk input URL tautan & pengumuman
- * - Dukungan edit teks Footer Website (footer_teks) dari Panel Admin
- * - Tetap mempertahankan seluruh fitur v1.1.0 (Bubble Maskot & Logo/Favicon)
+ * Pembaruan v1.3.1:
+ * - Menampilkan versi server GAS aktif di topbar admin (verifikasi deploy cepat)
+ * - Deteksi otomatis jika server GAS masih versi lama saat menyimpan footer_teks
+ *   sehingga tidak lagi menampilkan notifikasi "berhasil" palsu
  * ============================================================================
  */
 
@@ -49,6 +47,7 @@
     isOpen: false,
     activeTab: 'links',
     dashboard: {
+      apiVersion: '',
       settings: {},
       links: [],
       announcements: [],
@@ -58,9 +57,9 @@
       spreadsheetUrl: '',
       serverTime: ''
     },
-    pendingMascot: null, // { base64Data, mimeType, fileName, originalBytes, finalBytes, width, height, skippedGif }
-    pendingLogo: null,   // { base64Data, mimeType, fileName, originalBytes, finalBytes, sizePx }
-    pendingDelete: null  // { onConfirm: async (confirmText) => string | void }
+    pendingMascot: null,
+    pendingLogo: null,
+    pendingDelete: null
   };
 
   const dom = {};
@@ -69,12 +68,10 @@
     dom.publicView = document.getElementById('publicView');
     dom.adminView = document.getElementById('adminView');
 
-    // Overlay Animasi Proses Admin
     dom.adminBusyOverlay = document.getElementById('adminBusyOverlay');
     dom.adminBusyTitle = document.getElementById('adminBusyTitle');
     dom.adminBusyMessage = document.getElementById('adminBusyMessage');
 
-    // Topbar
     dom.adminTopTitle = document.getElementById('adminTopTitle');
     dom.adminSyncInfo = document.getElementById('adminSyncInfo');
     dom.adminRefreshBtn = document.getElementById('adminRefreshBtn');
@@ -82,7 +79,6 @@
     dom.adminBackToPublicBtn = document.getElementById('adminBackToPublicBtn');
     dom.adminLogoutBtn = document.getElementById('adminLogoutBtn');
 
-    // Statistik
     dom.statTotalLinks = document.getElementById('statTotalLinks');
     dom.statActiveLinks = document.getElementById('statActiveLinks');
     dom.statTeacherLinks = document.getElementById('statTeacherLinks');
@@ -90,25 +86,20 @@
     dom.statTotalClicks = document.getElementById('statTotalClicks');
     dom.statFailedSearches = document.getElementById('statFailedSearches');
 
-    // Tab Navigasi
     dom.tabButtons = document.querySelectorAll('.admin-tab');
     dom.tabPanels = document.querySelectorAll('.admin-tab-panel');
 
-    // Tab 1: Tautan
     dom.adminLinkSearch = document.getElementById('adminLinkSearch');
     dom.adminLinkStatusFilter = document.getElementById('adminLinkStatusFilter');
     dom.addLinkBtn = document.getElementById('addLinkBtn');
     dom.adminLinksList = document.getElementById('adminLinksList');
 
-    // Tab 2: Pengumuman
     dom.addAnnouncementBtn = document.getElementById('addAnnouncementBtn');
     dom.adminAnnouncementsList = document.getElementById('adminAnnouncementsList');
 
-    // Tab 3: Tombol Cepat
     dom.addChipBtn = document.getElementById('addChipBtn');
     dom.adminChipsList = document.getElementById('adminChipsList');
 
-    // Tab 4: Logo, Maskot, Footer & Tampilan
     dom.settingsForm = document.getElementById('settingsForm');
     dom.setNamaInstansi = document.getElementById('setNamaInstansi');
     dom.setSapaanAwal = document.getElementById('setSapaanAwal');
@@ -124,7 +115,6 @@
     dom.setBubbleKetuk = document.getElementById('setBubbleKetuk');
     dom.saveSettingsBtn = document.getElementById('saveSettingsBtn');
 
-    // Maskot
     dom.adminMascotPreviewFrame = document.getElementById('adminMascotPreviewFrame');
     dom.adminMascotPreviewImg = document.getElementById('adminMascotPreviewImg');
     dom.adminMascotPlaceholder = document.getElementById('adminMascotPlaceholder');
@@ -138,7 +128,6 @@
     dom.cancelMascotSelectBtn = document.getElementById('cancelMascotSelectBtn');
     dom.removeMascotBtn = document.getElementById('removeMascotBtn');
 
-    // Logo & Favicon
     dom.adminLogoPreviewImg = document.getElementById('adminLogoPreviewImg');
     dom.adminLogoPlaceholder = document.getElementById('adminLogoPlaceholder');
     dom.adminLogoStatusText = document.getElementById('adminLogoStatusText');
@@ -152,7 +141,6 @@
     dom.cancelLogoSelectBtn = document.getElementById('cancelLogoSelectBtn');
     dom.removeLogoBtn = document.getElementById('removeLogoBtn');
 
-    // Tab 5: Keamanan & Log
     dom.passwordForm = document.getElementById('passwordForm');
     dom.currentAdminPass = document.getElementById('currentAdminPass');
     dom.newAdminPass = document.getElementById('newAdminPass');
@@ -161,13 +149,11 @@
     dom.clearSearchLogsBtn = document.getElementById('clearSearchLogsBtn');
     dom.adminSearchLogsList = document.getElementById('adminSearchLogsList');
 
-    // Modal Login Admin
     dom.adminLoginForm = document.getElementById('adminLoginForm');
     dom.adminPassInput = document.getElementById('adminPassInput');
     dom.adminLoginError = document.getElementById('adminLoginError');
     dom.adminLoginSubmitBtn = document.getElementById('adminLoginSubmitBtn');
 
-    // Modal Form Tautan
     dom.linkFormTitle = document.getElementById('linkFormTitle');
     dom.linkForm = document.getElementById('linkForm');
     dom.linkId = document.getElementById('linkId');
@@ -185,7 +171,6 @@
     dom.linkUrutan = document.getElementById('linkUrutan');
     dom.saveLinkBtn = document.getElementById('saveLinkBtn');
 
-    // Modal Form Pengumuman
     dom.announcementFormTitle = document.getElementById('announcementFormTitle');
     dom.announcementForm = document.getElementById('announcementForm');
     dom.annId = document.getElementById('annId');
@@ -197,7 +182,6 @@
     dom.annAktif = document.getElementById('annAktif');
     dom.saveAnnouncementBtn = document.getElementById('saveAnnouncementBtn');
 
-    // Modal Form Tombol Cepat
     dom.chipFormTitle = document.getElementById('chipFormTitle');
     dom.chipForm = document.getElementById('chipForm');
     dom.chipId = document.getElementById('chipId');
@@ -208,7 +192,6 @@
     dom.chipAktif = document.getElementById('chipAktif');
     dom.saveChipBtn = document.getElementById('saveChipBtn');
 
-    // Modal Konfirmasi Hapus
     dom.confirmDeleteForm = document.getElementById('confirmDeleteForm');
     dom.confirmDeleteMessage = document.getElementById('confirmDeleteMessage');
     dom.confirmDeleteInput = document.getElementById('confirmDeleteInput');
@@ -454,7 +437,8 @@
       const data = await API.adminGetDashboard();
       state.dashboard = data;
       renderAllAdminSections();
-      dom.adminSyncInfo.textContent = 'Terakhir diperbarui: ' + (data.serverTime || 'baru saja');
+      const verTag = data.apiVersion ? ('Server v' + data.apiVersion + ' • ') : 'Server versi lama • ';
+      dom.adminSyncInfo.textContent = verTag + 'Diperbarui: ' + (data.serverTime || 'baru saja');
       return true;
     } catch (err) {
       dom.adminSyncInfo.textContent = 'Gagal memuat data server.';
@@ -485,7 +469,6 @@
       UI().updateFavicon(settings.logo_url || '');
     }
 
-    // Statistik
     dom.statTotalLinks.textContent = stats.total_tautan || 0;
     dom.statActiveLinks.textContent = stats.tautan_aktif || 0;
     dom.statTeacherLinks.textContent = stats.tautan_guru || 0;
@@ -691,21 +674,18 @@
     dom.setMaskotAktif.checked = s.maskot_aktif !== false;
     dom.setMaskotBingkai.value = s.maskot_bingkai === 'lingkaran' ? 'lingkaran' : 'bebas';
 
-    // Kalimat Bubble Maskot
     dom.setBubblePagi.value = s.bubble_pagi !== undefined ? s.bubble_pagi : DEFAULT_BUBBLE_SETTINGS.bubble_pagi;
     dom.setBubbleSiang.value = s.bubble_siang !== undefined ? s.bubble_siang : DEFAULT_BUBBLE_SETTINGS.bubble_siang;
     dom.setBubbleSore.value = s.bubble_sore !== undefined ? s.bubble_sore : DEFAULT_BUBBLE_SETTINGS.bubble_sore;
     dom.setBubbleMalam.value = s.bubble_malam !== undefined ? s.bubble_malam : DEFAULT_BUBBLE_SETTINGS.bubble_malam;
     dom.setBubbleKetuk.value = s.bubble_ketuk !== undefined ? s.bubble_ketuk : DEFAULT_BUBBLE_SETTINGS.bubble_ketuk;
 
-    // Pratinjau Maskot
     if (!state.pendingMascot) {
       updateMascotPreviewVisual(s.maskot_url || '', dom.setMaskotBingkai.value);
       dom.mascotCompressBox.classList.add('hidden');
     }
     dom.removeMascotBtn.classList.toggle('hidden', !s.maskot_url);
 
-    // Pratinjau Logo Website & Favicon
     if (!state.pendingLogo) {
       updateLogoPreviewVisual(s.logo_url || '', false);
       dom.logoCompressBox.classList.add('hidden');
@@ -980,11 +960,12 @@
 
   async function handleSaveSettingsSubmit(e) {
     e.preventDefault();
+    const footerValue = dom.setFooterTeks ? dom.setFooterTeks.value.trim() : '';
     const payload = {
       nama_instansi: dom.setNamaInstansi.value.trim(),
       sapaan_awal: dom.setSapaanAwal.value.trim(),
       subjudul: dom.setSubjudul.value.trim(),
-      footer_teks: dom.setFooterTeks ? dom.setFooterTeks.value.trim() : '',
+      footer_teks: footerValue,
       logo_tampil: dom.setLogoTampil.checked,
       maskot_aktif: dom.setMaskotAktif.checked,
       maskot_bingkai: dom.setMaskotBingkai.value,
@@ -1003,6 +984,17 @@
       updateAdminBusy('Memperbarui Tampilan', 'Menyinkronkan pengaturan terbaru...');
       await loadDashboardData({ externalBusy: true });
       hideAdminBusy();
+
+      // Verifikasi langsung apakah server sudah mendukung footer_teks (v1.3.0+)
+      const returnedFooter = state.dashboard.settings ? state.dashboard.settings.footer_teks : undefined;
+      if (returnedFooter === undefined) {
+        UI().showToast(
+          'Footer belum tersimpan karena deployment Code.gs di Google Apps Script masih versi lama. Deploy Versi Baru di Kelola deployment terlebih dahulu.',
+          'error'
+        );
+        return;
+      }
+
       UI().showToast(res.message || 'Pengaturan tampilan, footer, & sapaan maskot disimpan.', 'success');
     } catch (err) {
       handleAdminError(err, 'Gagal menyimpan pengaturan.');
@@ -1054,7 +1046,6 @@
       const originalDataUrl = await readFileAsDataUrl(file);
       const originalBytes = file.size;
 
-      // Khusus GIF: lewati kompresi canvas agar animasinya tetap hidup
       if (mime === 'image/gif') {
         if (originalBytes > maxBytes) {
           UI().showToast('Ukuran GIF melebihi batas maksimal 4 MB.', 'error');
@@ -1381,14 +1372,11 @@
   function bindEvents() {
     window.addEventListener('portal:open-admin', openEntry);
 
-    // Login Admin
     dom.adminLoginForm.addEventListener('submit', handleAdminLoginSubmit);
 
-    // Auto-HTTPS saat meninggalkan kolom URL
     attachAutoHttpsOnBlur(dom.linkUrl);
     attachAutoHttpsOnBlur(dom.annUrl);
 
-    // Topbar Admin
     dom.adminRefreshBtn.addEventListener('click', function () {
       loadDashboardData({
         busyTitle: 'Menyegarkan Data',
@@ -1400,29 +1388,24 @@
     });
     dom.adminLogoutBtn.addEventListener('click', handleLogout);
 
-    // Navigasi Tab
     dom.tabButtons.forEach(function (btn) {
       btn.addEventListener('click', function () {
         switchTab(btn.getAttribute('data-tab'));
       });
     });
 
-    // Tab 1: Tautan
     dom.adminLinkSearch.addEventListener('input', renderAdminLinks);
     dom.adminLinkStatusFilter.addEventListener('change', renderAdminLinks);
     dom.addLinkBtn.addEventListener('click', function () { openLinkModal(null); });
     dom.linkStatus.addEventListener('change', syncLinkFormStatusFields);
     dom.linkForm.addEventListener('submit', handleSaveLinkSubmit);
 
-    // Tab 2: Pengumuman
     dom.addAnnouncementBtn.addEventListener('click', function () { openAnnouncementModal(null); });
     dom.announcementForm.addEventListener('submit', handleSaveAnnouncementSubmit);
 
-    // Tab 3: Tombol Cepat
     dom.addChipBtn.addEventListener('click', function () { openChipModal(null); });
     dom.chipForm.addEventListener('submit', handleSaveChipSubmit);
 
-    // Delegasi aksi Edit & Hapus pada seluruh daftar admin
     dom.adminView.addEventListener('click', function (e) {
       const btn = e.target.closest('[data-admin-action]');
       if (!btn) return;
@@ -1472,7 +1455,6 @@
       }
     });
 
-    // Tab 4: Pengaturan, Footer, Maskot & Logo
     dom.settingsForm.addEventListener('submit', handleSaveSettingsSubmit);
     dom.setMaskotBingkai.addEventListener('change', function () {
       const previewUrl = state.pendingMascot
@@ -1481,7 +1463,6 @@
       updateMascotPreviewVisual(previewUrl, dom.setMaskotBingkai.value);
     });
 
-    // Event Maskot
     dom.pickMascotGalleryBtn.addEventListener('click', function () { dom.mascotGalleryInput.click(); });
     dom.pickMascotCameraBtn.addEventListener('click', function () { dom.mascotCameraInput.click(); });
     dom.mascotGalleryInput.addEventListener('change', function () {
@@ -1494,7 +1475,6 @@
     dom.cancelMascotSelectBtn.addEventListener('click', clearPendingMascot);
     dom.removeMascotBtn.addEventListener('click', handleRemoveMascot);
 
-    // Event Logo Website & Favicon
     dom.pickLogoGalleryBtn.addEventListener('click', function () { dom.logoGalleryInput.click(); });
     dom.pickLogoCameraBtn.addEventListener('click', function () { dom.logoCameraInput.click(); });
     dom.logoGalleryInput.addEventListener('change', function () {
@@ -1507,11 +1487,9 @@
     dom.cancelLogoSelectBtn.addEventListener('click', clearPendingLogo);
     dom.removeLogoBtn.addEventListener('click', handleRemoveLogo);
 
-    // Tab 5: Keamanan & Log
     dom.passwordForm.addEventListener('submit', handleChangePasswordsSubmit);
     dom.clearSearchLogsBtn.addEventListener('click', handleClearSearchLogsClick);
 
-    // Modal Konfirmasi Ketik "hapus"
     dom.confirmDeleteInput.addEventListener('input', function () {
       const valid = dom.confirmDeleteInput.value.trim().toLowerCase() === 'hapus';
       dom.confirmDeleteSubmitBtn.disabled = !valid;
