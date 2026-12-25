@@ -1,11 +1,12 @@
 /* ============================================================================
  * PORTAL ASISTEN PENCARIAN CEPAT - SDN LAYUNGSARI 2
- * Stylesheet Soft Modern & Responsif (HP + Desktop) - File: styles.css (v1.2.0)
+ * Stylesheet Soft Modern & Responsif (HP + Desktop) - File: styles.css (v1.3.0)
  * ============================================================================
- * Pembaruan v1.2.0:
- * - Tirai loading profesional (frosted blur curtain + animasi cincin & bar)
- * - Transisi buka layar mulus (unblur & scale) saat data portal sudah siap
- * - Mempertahankan seluruh gaya v1.1.0 (maskot besar, marquee, logo/favicon)
+ * Pembaruan v1.3.0:
+ * - Pita pengumuman "Sedang Berlangsung" lebar penuh ujung ke ujung di desktop
+ * - Overlay animasi loading proses panel Admin (simpan, edit, hapus, unggah)
+ * - Penataan kelompok (service-group) untuk Lihat Semua Layanan berurutan
+ * - Mempertahankan seluruh gaya v1.2.0 (blur loader, maskot besar, logo/favicon)
  * ============================================================================ */
 
 :root {
@@ -337,27 +338,97 @@ svg {
 }
 
 /* ============================================================================
- * 3. PITA PENGUMUMAN "SEDANG BERLANGSUNG" + TEKS BERJALAN (MARQUEE)
+ * 2C. OVERLAY ANIMASI PROSES PANEL ADMIN (SIMPAN / EDIT / HAPUS / UNGGAH)
+ * ============================================================================ */
+
+.admin-busy-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fadeIn 0.18s ease;
+}
+
+.admin-busy-card {
+  width: min(330px, 100%);
+  padding: 24px 22px 22px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.2), 0 4px 14px rgba(37, 99, 235, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: modalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-busy-spinner {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.admin-busy-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.12);
+  animation: loaderPulse 1.4s ease-in-out infinite;
+}
+
+.admin-busy-title {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.admin-busy-message {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* ============================================================================
+ * 3. PITA PENGUMUMAN "SEDANG BERLANGSUNG" LEBAR PENUH + TEKS BERJALAN
  * ============================================================================ */
 
 .announcement-bar {
   position: sticky;
   top: 0;
   z-index: 40;
-  padding: 10px 16px;
-  background: rgba(255, 255, 255, 0.9);
+  width: 100%;
+  padding: 10px 24px;
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-soft);
   box-shadow: var(--shadow-xs);
 }
 
+/* Memanfaatkan lebar penuh dari ujung ke ujung pada desktop */
 .announcement-inner {
-  max-width: 780px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .live-pill {
@@ -365,12 +436,12 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 11px;
+  padding: 5px 12px;
   border-radius: var(--radius-pill);
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #b91c1c;
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
@@ -387,7 +458,7 @@ svg {
 .announcement-content {
   flex: 1;
   min-width: 0;
-  font-size: 0.87rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-main);
 }
@@ -396,8 +467,8 @@ svg {
   position: relative;
   width: 100%;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 1.8%, #000 98.2%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 1.8%, #000 98.2%, transparent 100%);
 }
 
 .announcement-track {
@@ -421,7 +492,7 @@ svg {
 .announcement-item {
   display: inline-flex;
   align-items: center;
-  padding-right: 48px;
+  padding-right: 56px;
 }
 
 .announcement-text {
@@ -918,7 +989,7 @@ svg {
 }
 
 /* ============================================================================
- * 6. HASIL PENCARIAN & KARTU LAYANAN
+ * 6. HASIL PENCARIAN, GRUP LAYANAN & KARTU LAYANAN
  * ============================================================================ */
 
 .results-section {
@@ -978,6 +1049,67 @@ svg {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Penataan Kelompok Layanan Saat "Lihat Semua Layanan" (Ikuti Urutan Tombol Cepat) */
+.service-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.service-group:last-child {
+  margin-bottom: 0;
+}
+
+.service-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 6px 2px;
+}
+
+.service-group-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.service-group-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-blue { background: #3b82f6; }
+.dot-emerald { background: #10b981; }
+.dot-amber { background: #f59e0b; }
+.dot-purple { background: #8b5cf6; }
+.dot-rose { background: #f43f5e; }
+.dot-slate { background: #64748b; }
+
+.service-group-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.service-group-count {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.service-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
 }
 
 /* Kartu Layanan Soft Modern */
@@ -2360,6 +2492,11 @@ textarea.form-control {
  * 11. ANIMASI KEYFRAMES
  * ============================================================================ */
 
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes loaderSpin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
@@ -2513,6 +2650,11 @@ textarea.form-control {
 
   .announcement-content {
     font-size: 0.82rem;
+  }
+
+  .announcement-marquee {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
   }
 
   .portal-container {
@@ -2677,7 +2819,8 @@ textarea.form-control {
   .loader-ring,
   .loader-ring-glow,
   .loader-core,
-  .loader-bar-fill {
+  .loader-bar-fill,
+  .admin-busy-dot {
     animation: none;
   }
 }
