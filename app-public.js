@@ -1,13 +1,14 @@
 /**
  * ============================================================================
  * PORTAL ASISTEN PENCARIAN CEPAT - SDN LAYUNGSARI 2
- * Logika Antarmuka Publik & Utilitas UI Bersama - File: app-public.js (v1.2.0)
+ * Logika Antarmuka Publik & Utilitas UI Bersama - File: app-public.js (v1.3.0)
  * ============================================================================
- * Pembaruan v1.2.0:
- * - Pengelola tirai loading profesional (blur curtain + rotasi kalimat unik)
- * - Pra-muat gambar maskot & logo sebelum tirai dibuka agar tampilan langsung utuh
- * - Pembukaan instan dari cache lokal + sinkronisasi senyap di latar belakang
- * - Mempertahankan seluruh fitur v1.1.0 (tab baru, marquee, bubble, logo/favicon)
+ * Pembaruan v1.3.0:
+ * - Pengelompokan & pengurutan otomatis "Lihat Semua Layanan" mengikuti urutan
+ *   Tombol Cepat (Quick Chips) dari Panel Admin
+ * - Dukungan teks Footer Website kustom dari Panel Admin (footer_teks)
+ * - Penyesuaian kecepatan marquee pita pengumuman lebar penuh untuk desktop
+ * - Ekspor utilitas sanitizeHttpUrl untuk auto-https pada Panel Admin
  * ============================================================================
  */
 
@@ -81,6 +82,7 @@
     const u = String(rawUrl || '').trim();
     if (!u) return '';
     if (/^https?:\/\//i.test(u)) return u;
+    if (u.indexOf('//') === 0) return 'https:' + u;
     return 'https://' + u;
   }
 
@@ -179,6 +181,7 @@
       nama_instansi: CFG.APP_NAME || 'SDN LAYUNGSARI 2',
       subjudul: CFG.APP_SUBTITLE || 'Asisten Pencarian Cepat Layanan Sekolah',
       sapaan_awal: CFG.DEFAULT_GREETING || 'Hari ini sedang mencari layanan apa?',
+      footer_teks: 'Portal Layanan Digital SDN LAYUNGSARI 2',
       maskot_url: '',
       maskot_bingkai: 'bebas',
       maskot_aktif: true,
@@ -392,7 +395,6 @@
         }, 480);
       }
 
-      // Pastikan animasi marquee terukur akurat setelah layar terbuka penuh
       if (state.activeAnnouncements.length) {
         window.requestAnimationFrame(function () {
           renderAnnouncementBar();
@@ -463,8 +465,6 @@
     const cached = API.getCachedPublicData();
     const hasCache = Boolean(cached && cached.data);
 
-    // Jalur Kilat: jika cache lokal tersedia, siapkan tampilan lalu buka tirai segera
-    // sambil menyinkronkan data terbaru secara senyap di latar belakang
     if (hasCache && !forceSilent) {
       applyPublicData(cached.data);
       await preloadBrandAssets(cached.data.settings, 450);
@@ -480,7 +480,6 @@
       applyPublicData(freshData);
 
       if (state.loaderActive) {
-        // Kunjungan pertama (tanpa cache): pastikan maskot & logo sudah termuat sebelum tirai dibuka
         await preloadBrandAssets(freshData.settings, 1200);
         revealPortalSmoothly(350);
       }
@@ -496,7 +495,7 @@
   }
 
   /* ==========================================================================
-   * 5. IDENTITAS SEKOLAH, LOGO & FAVICON DINAMIS, SERTA MASKOT "HIDUP"
+   * 5. IDENTITAS SEKOLAH, FOOTER, LOGO & FAVICON DINAMIS, SERTA MASKOT "HIDUP"
    * ========================================================================== */
 
   function updateFavicon(logoUrl) {
@@ -582,6 +581,7 @@
   function renderBrandLogoAndMascot() {
     const s = state.settings;
     const schoolName = s.nama_instansi || CFG.APP_NAME || 'SDN LAYUNGSARI 2';
+    const customFooter = String(s.footer_teks !== undefined && s.footer_teks !== null ? s.footer_teks : '').trim();
 
     document.title = schoolName + ' — Asisten Pencarian Cepat';
     const appleTitleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
@@ -590,7 +590,7 @@
     dom.secretAdminTrigger.textContent = schoolName;
     dom.heroGreeting.textContent = s.sapaan_awal || CFG.DEFAULT_GREETING;
     dom.heroSubtitle.textContent = s.subjudul || CFG.APP_SUBTITLE;
-    dom.footerSchoolText.textContent = 'Portal Layanan Digital ' + schoolName;
+    dom.footerSchoolText.textContent = customFooter || ('Portal Layanan Digital ' + schoolName);
 
     // 1. Logo Sekolah & Favicon Dinamis
     const logoUrl = String(s.logo_url || '').trim();
@@ -648,7 +648,7 @@
   }
 
   /* ==========================================================================
-   * 6. PITA PENGUMUMAN "SEDANG BERLANGSUNG" (TEKS BERJALAN & AUTO-KEDALUWARSA)
+   * 6. PITA PENGUMUMAN "SEDANG BERLANGSUNG" LEBAR PENUH + TEKS BERJALAN
    * ========================================================================== */
 
   function parseWibTimestamp(str) {
@@ -714,19 +714,21 @@
       dom.announcementNav.classList.add('hidden');
     }
 
-    // Duplikasi 2x agar teks berjalan mulus melingkar tanpa jeda patah
+    // Duplikasi 2x agar teks berjalan mulus melingkar di lebar layar penuh desktop maupun HP
     dom.announcementTrack.classList.remove('is-scrolling');
     dom.announcementTrack.innerHTML = singleItemHtml + singleItemHtml;
 
     const containerW = dom.announcementMarquee ? dom.announcementMarquee.clientWidth : 320;
-    const minItemW = Math.max(containerW, 220);
+    const minItemW = Math.max(containerW, 240);
     const items = dom.announcementTrack.querySelectorAll('.announcement-item');
     items.forEach(function (el) {
       el.style.minWidth = minItemW + 'px';
     });
 
     const measuredW = items[0] ? items[0].getBoundingClientRect().width : minItemW;
-    const durationSec = Math.max(10, Math.min(38, Math.round((measuredW / 55) * 10) / 10));
+    // Kecepatan adaptif: sedikit lebih cepat pada layar desktop lebar agar tetap nyaman dibaca
+    const pxPerSec = containerW > 820 ? 72 : 55;
+    const durationSec = Math.max(11, Math.min(40, Math.round((measuredW / pxPerSec) * 10) / 10));
     state.currentMarqueeDurationSec = durationSec;
 
     dom.announcementTrack.style.setProperty('--marquee-duration', durationSec + 's');
@@ -741,7 +743,7 @@
     }
     if (state.activeAnnouncements.length > 1) {
       const baseMs = Number(CFG.ANNOUNCEMENT_ROTATE_MS) || 5500;
-      const intervalMs = Math.max(baseMs, Math.min(22000, Math.round(state.currentMarqueeDurationSec * 1000)));
+      const intervalMs = Math.max(baseMs, Math.min(24000, Math.round(state.currentMarqueeDurationSec * 1000)));
       state.announcementTimer = window.setInterval(function () {
         stepAnnouncement(1);
       }, intervalMs);
@@ -799,7 +801,7 @@
   }
 
   /* ==========================================================================
-   * 8. MESIN PENCARIAN PINTAR & RENDER KARTU LAYANAN
+   * 8. MESIN PENCARIAN PINTAR & PENGURUTAN BERDASARKAN TOMBOL CEPAT
    * ========================================================================== */
 
   function normalizeText(str) {
@@ -876,6 +878,110 @@
       .map(function (entry) { return entry.link; });
   }
 
+  /**
+   * Menghitung kecocokan sebuah layanan terhadap satu Tombol Cepat
+   * agar tampilan "Lihat Semua Layanan" rapi berurutan per kategori tombol cepat.
+   */
+  function scoreLinkAgainstChip(link, chip) {
+    const target = normalizeText(chip.target_kata);
+    const chipName = normalizeText(chip.nama);
+    if (!target && !chipName) return 0;
+
+    const kategori = normalizeText(link.kategori);
+    const tags = normalizeText(link.tags);
+    const judul = normalizeText(link.judul);
+    const deskripsi = normalizeText(link.deskripsi);
+
+    let score = 0;
+
+    // 1. Prioritas utama: kecocokan langsung dengan kolom Kategori
+    if (kategori) {
+      if (target && kategori === target) score += 200;
+      else if (chipName && kategori === chipName) score += 190;
+      else if (target && kategori.indexOf(target) !== -1) score += 145;
+      else if (chipName && kategori.length >= 3 && chipName.indexOf(kategori) !== -1) score += 130;
+    }
+
+    // 2. Kecocokan khusus untuk tautan berstatus Guru
+    if (link.status === 'Guru' && (target.indexOf('guru') !== -1 || chipName.indexOf('guru') !== -1)) {
+      score += 115;
+    }
+
+    // 3. Kecocokan kata kunci target pada tags, judul, atau deskripsi
+    if (target) {
+      if (tags.indexOf(target) !== -1) score += 75;
+      if (judul.indexOf(target) !== -1) score += 60;
+      if (deskripsi.indexOf(target) !== -1) score += 25;
+
+      const tokens = target.split(' ').filter(function (tk) { return tk.length >= 2; });
+      if (tokens.length > 1) {
+        tokens.forEach(function (tk) {
+          if (kategori.indexOf(tk) !== -1) score += 45;
+          if (tags.indexOf(tk) !== -1) score += 22;
+          if (judul.indexOf(tk) !== -1) score += 20;
+        });
+      }
+    }
+
+    return score;
+  }
+
+  function buildGroupedAllServices(links) {
+    const sortedChips = state.quickChips.slice().sort(function (a, b) {
+      return (a.urutan || 999) - (b.urutan || 999);
+    });
+
+    if (!sortedChips.length) return null;
+
+    const groups = sortedChips.map(function (chip) {
+      return {
+        id: chip.id,
+        title: chip.nama,
+        color: sanitizeColor(chip.warna),
+        items: []
+      };
+    });
+    const ungrouped = [];
+
+    links.forEach(function (link) {
+      let bestIndex = -1;
+      let bestScore = 0;
+
+      for (let i = 0; i < sortedChips.length; i++) {
+        const sc = scoreLinkAgainstChip(link, sortedChips[i]);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestIndex = i;
+        }
+      }
+
+      if (bestIndex !== -1 && bestScore > 0) {
+        groups[bestIndex].items.push(link);
+      } else {
+        ungrouped.push(link);
+      }
+    });
+
+    const nonEmptyGroups = groups
+      .filter(function (g) { return g.items.length > 0; })
+      .map(function (g) {
+        g.items.sort(function (a, b) { return (a.urutan || 999) - (b.urutan || 999); });
+        return g;
+      });
+
+    if (ungrouped.length) {
+      ungrouped.sort(function (a, b) { return (a.urutan || 999) - (b.urutan || 999); });
+      nonEmptyGroups.push({
+        id: '__other__',
+        title: 'Layanan Lainnya',
+        color: 'slate',
+        items: ungrouped
+      });
+    }
+
+    return nonEmptyGroups;
+  }
+
   function buildServiceCardHtml(link) {
     const color = sanitizeColor(link.warna);
     const status = String(link.status || 'Aktif');
@@ -934,6 +1040,25 @@
         '<div class="service-actions">' + actionButtonsHtml + '</div>' +
       '</article>'
     );
+  }
+
+  function renderGroupedServicesHtml(groups) {
+    return groups.map(function (group) {
+      return (
+        '<div class="service-group">' +
+          '<div class="service-group-header">' +
+            '<div class="service-group-title-wrap">' +
+              '<span class="service-group-dot dot-' + sanitizeColor(group.color) + '" aria-hidden="true"></span>' +
+              '<h3 class="service-group-title">' + escapeHtml(group.title) + '</h3>' +
+            '</div>' +
+            '<span class="service-group-count">' + group.items.length + ' layanan</span>' +
+          '</div>' +
+          '<div class="service-group-items">' +
+            group.items.map(buildServiceCardHtml).join('') +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
   }
 
   function renderFallbackSuggestions() {
@@ -1024,7 +1149,17 @@
     }
 
     dom.emptySearchState.classList.add('hidden');
-    dom.resultsList.innerHTML = items.map(buildServiceCardHtml).join('');
+
+    if (!trimmedQuery && state.showAll) {
+      const grouped = buildGroupedAllServices(items);
+      if (grouped && grouped.length) {
+        dom.resultsList.innerHTML = renderGroupedServicesHtml(grouped);
+      } else {
+        dom.resultsList.innerHTML = items.map(buildServiceCardHtml).join('');
+      }
+    } else {
+      dom.resultsList.innerHTML = items.map(buildServiceCardHtml).join('');
+    }
 
     if (reactMascot) {
       if (trimmedQuery) {
@@ -1459,6 +1594,7 @@
   window.PortalUI = Object.freeze({
     escapeHtml: escapeHtml,
     sanitizeColor: sanitizeColor,
+    sanitizeHttpUrl: sanitizeHttpUrl,
     getIconSvg: getIconSvg,
     showToast: showToast,
     openModal: openModal,
