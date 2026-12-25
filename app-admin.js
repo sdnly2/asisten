@@ -1,12 +1,14 @@
 /**
  * ============================================================================
  * PORTAL ASISTEN PENCARIAN CEPAT - SDN LAYUNGSARI 2
- * Logika Panel Pengelolaan Admin - File: app-admin.js (v1.1.0)
+ * Logika Panel Pengelolaan Admin - File: app-admin.js (v1.3.0)
  * ============================================================================
- * Pembaruan v1.1.0:
- * - Editor kalimat Bubble Maskot (Pagi, Siang, Sore, Malam, & Saat Diketuk)
- * - Unggah, kompresi otomatis persegi (256x256 PNG), pratinjau, & hapus Logo/Favicon
- * - Pembaruan favicon tab browser seketika setelah logo diunggah atau dihapus
+ * Pembaruan v1.3.0:
+ * - Overlay animasi loading proses (simpan, tambah, edit, hapus, unggah, segarkan)
+ *   yang tampil hingga daftar data terbaru selesai diperbarui di layar
+ * - Penambahan otomatis protokol https:// untuk input URL tautan & pengumuman
+ * - Dukungan edit teks Footer Website (footer_teks) dari Panel Admin
+ * - Tetap mempertahankan seluruh fitur v1.1.0 (Bubble Maskot & Logo/Favicon)
  * ============================================================================
  */
 
@@ -58,7 +60,7 @@
     },
     pendingMascot: null, // { base64Data, mimeType, fileName, originalBytes, finalBytes, width, height, skippedGif }
     pendingLogo: null,   // { base64Data, mimeType, fileName, originalBytes, finalBytes, sizePx }
-    pendingDelete: null  // { onConfirm: async (confirmText) => void }
+    pendingDelete: null  // { onConfirm: async (confirmText) => string | void }
   };
 
   const dom = {};
@@ -66,6 +68,11 @@
   function cacheDom() {
     dom.publicView = document.getElementById('publicView');
     dom.adminView = document.getElementById('adminView');
+
+    // Overlay Animasi Proses Admin
+    dom.adminBusyOverlay = document.getElementById('adminBusyOverlay');
+    dom.adminBusyTitle = document.getElementById('adminBusyTitle');
+    dom.adminBusyMessage = document.getElementById('adminBusyMessage');
 
     // Topbar
     dom.adminTopTitle = document.getElementById('adminTopTitle');
@@ -101,11 +108,12 @@
     dom.addChipBtn = document.getElementById('addChipBtn');
     dom.adminChipsList = document.getElementById('adminChipsList');
 
-    // Tab 4: Logo, Maskot & Tampilan
+    // Tab 4: Logo, Maskot, Footer & Tampilan
     dom.settingsForm = document.getElementById('settingsForm');
     dom.setNamaInstansi = document.getElementById('setNamaInstansi');
     dom.setSapaanAwal = document.getElementById('setSapaanAwal');
     dom.setSubjudul = document.getElementById('setSubjudul');
+    dom.setFooterTeks = document.getElementById('setFooterTeks');
     dom.setLogoTampil = document.getElementById('setLogoTampil');
     dom.setMaskotAktif = document.getElementById('setMaskotAktif');
     dom.setMaskotBingkai = document.getElementById('setMaskotBingkai');
@@ -208,8 +216,51 @@
   }
 
   /* ==========================================================================
-   * 2. FUNGSI BANTU FORMAT & PENANGANAN SESI
+   * 2. FUNGSI BANTU OVERLAY PROSES, AUTO-HTTPS & FORMAT
    * ========================================================================== */
+
+  function showAdminBusy(title, message) {
+    if (!dom.adminBusyOverlay) return;
+    if (dom.adminBusyTitle) {
+      dom.adminBusyTitle.textContent = title || 'Memproses Perubahan';
+    }
+    if (dom.adminBusyMessage) {
+      dom.adminBusyMessage.textContent = message || 'Menyimpan data dan memperbarui tampilan...';
+    }
+    dom.adminBusyOverlay.classList.remove('hidden');
+  }
+
+  function updateAdminBusy(title, message) {
+    if (!dom.adminBusyOverlay) return;
+    if (title && dom.adminBusyTitle) dom.adminBusyTitle.textContent = title;
+    if (message && dom.adminBusyMessage) dom.adminBusyMessage.textContent = message;
+  }
+
+  function hideAdminBusy() {
+    if (!dom.adminBusyOverlay) return;
+    dom.adminBusyOverlay.classList.add('hidden');
+  }
+
+  function normalizeUrlValue(rawUrl) {
+    const trimmed = String(rawUrl || '').trim();
+    if (!trimmed) return '';
+    if (UI() && typeof UI().sanitizeHttpUrl === 'function') {
+      return UI().sanitizeHttpUrl(trimmed);
+    }
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.indexOf('//') === 0) return 'https:' + trimmed;
+    return 'https://' + trimmed;
+  }
+
+  function attachAutoHttpsOnBlur(inputEl) {
+    if (!inputEl) return;
+    inputEl.addEventListener('blur', function () {
+      const normalized = normalizeUrlValue(inputEl.value);
+      if (normalized && inputEl.value !== normalized) {
+        inputEl.value = normalized;
+      }
+    });
+  }
 
   function formatBytes(bytes) {
     const n = Number(bytes) || 0;
@@ -251,6 +302,7 @@
   }
 
   function handleAdminError(err, fallbackMsg) {
+    hideAdminBusy();
     const message = (err && err.message) || fallbackMsg || 'Terjadi kesalahan.';
     UI().showToast(message, 'error');
 
@@ -281,12 +333,13 @@
     }
 
     if (API.getAdminToken()) {
-      UI().showToast('Memeriksa sesi admin...', 'info');
+      showAdminBusy('Membuka Panel Admin', 'Memeriksa sesi login tersimpan...');
       const isValid = await API.adminCheckSession();
       if (isValid) {
         enterAdminView();
         return;
       }
+      hideAdminBusy();
     }
 
     openLoginModal();
@@ -334,11 +387,15 @@
     dom.publicView.classList.add('hidden');
     dom.adminView.classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'instant' });
-    loadDashboardData();
+    loadDashboardData({
+      busyTitle: 'Memuat Panel Admin',
+      busyMessage: 'Mengambil data terbaru dari server...'
+    });
   }
 
   function exitAdminView(shouldReloadPublic) {
     state.isOpen = false;
+    hideAdminBusy();
     ['linkFormModal', 'announcementFormModal', 'chipFormModal', 'confirmDeleteModal'].forEach(function (id) {
       UI().closeModal(id);
     });
@@ -352,7 +409,12 @@
   }
 
   async function handleLogout() {
-    await API.adminLogout();
+    showAdminBusy('Keluar dari Panel Admin', 'Menutup sesi admin dengan aman...');
+    try {
+      await API.adminLogout();
+    } finally {
+      hideAdminBusy();
+    }
     UI().showToast('Anda telah keluar dari Panel Admin.', 'info');
     exitAdminView(true);
   }
@@ -374,20 +436,35 @@
    * 4. PEMUATAN & RENDER DASHBOARD ADMIN
    * ========================================================================== */
 
-  async function loadDashboardData() {
+  async function loadDashboardData(options) {
+    const opts = options || {};
+    const manageOwnBusy = !opts.externalBusy;
+
     dom.adminSyncInfo.textContent = 'Menyinkronkan data dari server...';
     dom.adminRefreshBtn.disabled = true;
+
+    if (manageOwnBusy) {
+      showAdminBusy(
+        opts.busyTitle || 'Menyegarkan Data',
+        opts.busyMessage || 'Mengambil perubahan terbaru dari server...'
+      );
+    }
 
     try {
       const data = await API.adminGetDashboard();
       state.dashboard = data;
       renderAllAdminSections();
       dom.adminSyncInfo.textContent = 'Terakhir diperbarui: ' + (data.serverTime || 'baru saja');
+      return true;
     } catch (err) {
       dom.adminSyncInfo.textContent = 'Gagal memuat data server.';
       handleAdminError(err, 'Gagal memuat dashboard admin.');
+      return false;
     } finally {
       dom.adminRefreshBtn.disabled = false;
+      if (manageOwnBusy) {
+        hideAdminBusy();
+      }
     }
   }
 
@@ -404,7 +481,6 @@
       dom.adminSheetLink.classList.add('hidden');
     }
 
-    // Perbarui favicon seketika agar konsisten saat admin sedang bekerja
     if (UI().updateFavicon) {
       UI().updateFavicon(settings.logo_url || '');
     }
@@ -458,6 +534,7 @@
       const passInfo = isGuru
         ? (item.password_khusus ? 'Password khusus aktif' : 'Password bawaan Guru')
         : '';
+      const safeHref = normalizeUrlValue(item.url);
 
       return (
         '<div class="admin-item-card">' +
@@ -468,7 +545,7 @@
               (item.kategori ? '<span class="badge badge-cat">' + esc(item.kategori) + '</span>' : '') +
             '</div>' +
             (item.deskripsi ? '<p class="admin-item-desc">' + esc(item.deskripsi) + '</p>' : '') +
-            (item.url ? '<a class="admin-item-url" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.url) + '</a>' : '') +
+            (safeHref ? '<a class="admin-item-url" href="' + esc(safeHref) + '" target="_blank" rel="noopener noreferrer">' + esc(safeHref) + '</a>' : '') +
             '<div class="admin-item-meta">' +
               '<span>Urutan: #' + esc(item.urutan) + '</span>' +
               '<span>Klik: ' + esc(item.klik || 0) + 'x</span>' +
@@ -504,6 +581,7 @@
 
     dom.adminAnnouncementsList.innerHTML = list.map(function (item) {
       const esc = UI().escapeHtml;
+      const safeHref = normalizeUrlValue(item.url);
       return (
         '<div class="admin-item-card">' +
           '<div class="admin-item-main">' +
@@ -512,7 +590,7 @@
               getAnnouncementStateBadge(item.status_waktu) +
             '</div>' +
             '<p class="admin-item-desc">' + esc(item.teks) + '</p>' +
-            (item.url ? '<a class="admin-item-url" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.url) + '</a>' : '') +
+            (safeHref ? '<a class="admin-item-url" href="' + esc(safeHref) + '" target="_blank" rel="noopener noreferrer">' + esc(safeHref) + '</a>' : '') +
             '<div class="admin-item-meta">' +
               '<span>Mulai: ' + esc(formatReadableSchedule(item.mulai)) + '</span>' +
               '<span>Berakhir: ' + esc(formatReadableSchedule(item.selesai)) + '</span>' +
@@ -563,7 +641,7 @@
     }).join('');
   }
 
-  /* --- TAB 4: LOGO, MASKOT & PENGATURAN TAMPILAN --- */
+  /* --- TAB 4: LOGO, MASKOT, FOOTER & PENGATURAN TAMPILAN --- */
 
   function updateMascotPreviewVisual(imageUrl, frameStyle) {
     const isCircle = frameStyle === 'lingkaran';
@@ -599,10 +677,16 @@
 
   function renderAppearanceForm() {
     const s = state.dashboard.settings || {};
+    const schoolName = s.nama_instansi || CFG.APP_NAME || 'SDN LAYUNGSARI 2';
 
-    dom.setNamaInstansi.value = s.nama_instansi || CFG.APP_NAME || 'SDN LAYUNGSARI 2';
+    dom.setNamaInstansi.value = schoolName;
     dom.setSapaanAwal.value = s.sapaan_awal !== undefined ? s.sapaan_awal : (CFG.DEFAULT_GREETING || '');
     dom.setSubjudul.value = s.subjudul !== undefined ? s.subjudul : (CFG.APP_SUBTITLE || '');
+    if (dom.setFooterTeks) {
+      dom.setFooterTeks.value = s.footer_teks !== undefined
+        ? s.footer_teks
+        : ('Portal Layanan Digital ' + schoolName);
+    }
     dom.setLogoTampil.checked = s.logo_tampil !== false;
     dom.setMaskotAktif.checked = s.maskot_aktif !== false;
     dom.setMaskotBingkai.value = s.maskot_bingkai === 'lingkaran' ? 'lingkaran' : 'bebas';
@@ -656,7 +740,7 @@
   }
 
   /* ==========================================================================
-   * 5. MODAL CRUD: TAUTAN, PENGUMUMAN, TOMBOL CEPAT
+   * 5. MODAL CRUD: TAUTAN, PENGUMUMAN, TOMBOL CEPAT (DENGAN OVERLAY PROSES)
    * ========================================================================== */
 
   function syncLinkFormStatusFields() {
@@ -693,14 +777,26 @@
 
   async function handleSaveLinkSubmit(e) {
     e.preventDefault();
+
+    const normalizedUrl = normalizeUrlValue(dom.linkUrl.value);
+    dom.linkUrl.value = normalizedUrl;
+
+    const status = dom.linkStatus.value;
+    if (status !== 'Segera Dibuka' && !normalizedUrl) {
+      UI().showToast('Alamat URL website wajib diisi.', 'error');
+      dom.linkUrl.focus();
+      return;
+    }
+
+    const isEdit = Boolean(dom.linkId.value.trim());
     const item = {
       id: dom.linkId.value.trim(),
       judul: dom.linkJudul.value.trim(),
       deskripsi: dom.linkDeskripsi.value.trim(),
-      url: dom.linkUrl.value.trim(),
-      status: dom.linkStatus.value,
+      url: normalizedUrl,
+      status: status,
       kategori: dom.linkKategori.value.trim(),
-      password_khusus: dom.linkStatus.value === 'Guru' ? dom.linkPasswordKhusus.value.trim() : '',
+      password_khusus: status === 'Guru' ? dom.linkPasswordKhusus.value.trim() : '',
       tags: dom.linkTags.value.trim(),
       ikon: dom.linkIkon.value,
       warna: dom.linkWarna.value,
@@ -708,15 +804,23 @@
     };
 
     setButtonLoading(dom.saveLinkBtn, true, 'Menyimpan...');
+    showAdminBusy(
+      isEdit ? 'Memperbarui Tautan' : 'Menambahkan Tautan',
+      'Menyimpan data tautan ke server...'
+    );
+
     try {
       const res = await API.adminSaveLink(item);
       UI().closeModal('linkFormModal');
+      updateAdminBusy('Memperbarui Daftar', 'Menampilkan perubahan terbaru...');
+      await loadDashboardData({ externalBusy: true });
+      hideAdminBusy();
       UI().showToast(res.message || 'Tautan berhasil disimpan.', 'success');
-      await loadDashboardData();
     } catch (err) {
       handleAdminError(err, 'Gagal menyimpan tautan.');
     } finally {
       setButtonLoading(dom.saveLinkBtn, false);
+      hideAdminBusy();
     }
   }
 
@@ -741,11 +845,16 @@
 
   async function handleSaveAnnouncementSubmit(e) {
     e.preventDefault();
+
+    const normalizedUrl = normalizeUrlValue(dom.annUrl.value);
+    dom.annUrl.value = normalizedUrl;
+
+    const isEdit = Boolean(dom.annId.value.trim());
     const item = {
       id: dom.annId.value.trim(),
       label: dom.annLabel.value.trim() || 'Sedang Berlangsung',
       teks: dom.annTeks.value.trim(),
-      url: dom.annUrl.value.trim(),
+      url: normalizedUrl,
       mulai: dom.annMulai.value,
       selesai: dom.annSelesai.value,
       aktif: dom.annAktif.checked
@@ -757,15 +866,23 @@
     }
 
     setButtonLoading(dom.saveAnnouncementBtn, true, 'Menyimpan...');
+    showAdminBusy(
+      isEdit ? 'Memperbarui Pengumuman' : 'Menambahkan Pengumuman',
+      'Menyimpan jadwal pengumuman ke server...'
+    );
+
     try {
       const res = await API.adminSaveAnnouncement(item);
       UI().closeModal('announcementFormModal');
+      updateAdminBusy('Memperbarui Jadwal', 'Menampilkan jadwal pengumuman terbaru...');
+      await loadDashboardData({ externalBusy: true });
+      hideAdminBusy();
       UI().showToast(res.message || 'Jadwal pengumuman berhasil disimpan.', 'success');
-      await loadDashboardData();
     } catch (err) {
       handleAdminError(err, 'Gagal menyimpan pengumuman.');
     } finally {
       setButtonLoading(dom.saveAnnouncementBtn, false);
+      hideAdminBusy();
     }
   }
 
@@ -786,6 +903,7 @@
 
   async function handleSaveChipSubmit(e) {
     e.preventDefault();
+    const isEdit = Boolean(dom.chipId.value.trim());
     const item = {
       id: dom.chipId.value.trim(),
       nama: dom.chipNama.value.trim(),
@@ -796,20 +914,28 @@
     };
 
     setButtonLoading(dom.saveChipBtn, true, 'Menyimpan...');
+    showAdminBusy(
+      isEdit ? 'Memperbarui Tombol Cepat' : 'Menambahkan Tombol Cepat',
+      'Menyimpan urutan dan warna tombol cepat...'
+    );
+
     try {
       const res = await API.adminSaveQuickChip(item);
       UI().closeModal('chipFormModal');
+      updateAdminBusy('Memperbarui Daftar', 'Menampilkan tombol cepat terbaru...');
+      await loadDashboardData({ externalBusy: true });
+      hideAdminBusy();
       UI().showToast(res.message || 'Tombol cepat berhasil disimpan.', 'success');
-      await loadDashboardData();
     } catch (err) {
       handleAdminError(err, 'Gagal menyimpan tombol cepat.');
     } finally {
       setButtonLoading(dom.saveChipBtn, false);
+      hideAdminBusy();
     }
   }
 
   /* ==========================================================================
-   * 6. KONFIRMASI HAPUS KETIK "hapus"
+   * 6. KONFIRMASI HAPUS KETIK "hapus" (DENGAN OVERLAY PROSES)
    * ========================================================================== */
 
   function openConfirmDeleteModal(message, onConfirm) {
@@ -827,16 +953,24 @@
     if (typed.toLowerCase() !== 'hapus' || !state.pendingDelete) return;
 
     setButtonLoading(dom.confirmDeleteSubmitBtn, true, 'Menghapus...');
+    showAdminBusy('Menghapus Data', 'Menghapus data secara permanen di server...');
+
     try {
-      await state.pendingDelete.onConfirm(typed);
+      const successMsg = await state.pendingDelete.onConfirm(typed);
       UI().closeModal('confirmDeleteModal');
       state.pendingDelete = null;
-      await loadDashboardData();
+      updateAdminBusy('Memperbarui Tampilan', 'Menyegarkan data panel admin...');
+      await loadDashboardData({ externalBusy: true });
+      hideAdminBusy();
+      if (successMsg) {
+        UI().showToast(successMsg, 'success');
+      }
     } catch (err) {
       handleAdminError(err, 'Gagal menghapus data.');
     } finally {
       setButtonLoading(dom.confirmDeleteSubmitBtn, false);
       dom.confirmDeleteSubmitBtn.disabled = dom.confirmDeleteInput.value.trim().toLowerCase() !== 'hapus';
+      hideAdminBusy();
     }
   }
 
@@ -850,6 +984,7 @@
       nama_instansi: dom.setNamaInstansi.value.trim(),
       sapaan_awal: dom.setSapaanAwal.value.trim(),
       subjudul: dom.setSubjudul.value.trim(),
+      footer_teks: dom.setFooterTeks ? dom.setFooterTeks.value.trim() : '',
       logo_tampil: dom.setLogoTampil.checked,
       maskot_aktif: dom.setMaskotAktif.checked,
       maskot_bingkai: dom.setMaskotBingkai.value,
@@ -861,14 +996,19 @@
     };
 
     setButtonLoading(dom.saveSettingsBtn, true, 'Menyimpan...');
+    showAdminBusy('Menyimpan Pengaturan', 'Memperbarui identitas, footer, dan sapaan maskot...');
+
     try {
       const res = await API.adminSaveSettings(payload);
-      UI().showToast(res.message || 'Pengaturan tampilan & sapaan maskot disimpan.', 'success');
-      await loadDashboardData();
+      updateAdminBusy('Memperbarui Tampilan', 'Menyinkronkan pengaturan terbaru...');
+      await loadDashboardData({ externalBusy: true });
+      hideAdminBusy();
+      UI().showToast(res.message || 'Pengaturan tampilan, footer, & sapaan maskot disimpan.', 'success');
     } catch (err) {
       handleAdminError(err, 'Gagal menyimpan pengaturan.');
     } finally {
       setButtonLoading(dom.saveSettingsBtn, false);
+      hideAdminBusy();
     }
   }
 
@@ -1028,6 +1168,8 @@
     if (!state.pendingMascot) return;
 
     setButtonLoading(dom.uploadMascotConfirmBtn, true, 'Mengunggah...');
+    showAdminBusy('Mengunggah Maskot', 'Menyimpan ilustrasi maskot ke Google Drive...');
+
     try {
       const m = state.pendingMascot;
       const res = await API.adminUploadMascot(m.base64Data, m.mimeType, m.fileName);
@@ -1035,12 +1177,15 @@
       dom.mascotGalleryInput.value = '';
       dom.mascotCameraInput.value = '';
       dom.mascotCompressBox.classList.add('hidden');
+      updateAdminBusy('Memasang Maskot', 'Memperbarui pratinjau portal...');
+      await loadDashboardData({ externalBusy: true });
+      hideAdminBusy();
       UI().showToast(res.message || 'Maskot baru berhasil dipasang!', 'success');
-      await loadDashboardData();
     } catch (err) {
       handleAdminError(err, 'Gagal mengunggah gambar maskot.');
     } finally {
       setButtonLoading(dom.uploadMascotConfirmBtn, false);
+      hideAdminBusy();
     }
   }
 
@@ -1050,7 +1195,7 @@
       async function () {
         const res = await API.adminRemoveMascot();
         state.pendingMascot = null;
-        UI().showToast(res.message || 'Maskot kustom berhasil dihapus.', 'success');
+        return res.message || 'Maskot kustom berhasil dihapus.';
       }
     );
   }
@@ -1071,7 +1216,6 @@
       const originalBytes = file.size;
       const img = await loadImageElement(originalDataUrl);
 
-      // Posisikan proporsional di tengah kanvas persegi 256x256 PNG agar tajam & serasi untuk Favicon + Header
       const size = LOGO_CONFIG.CANVAS_SIZE_PX;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -1081,7 +1225,7 @@
 
       const srcW = img.naturalWidth || img.width;
       const srcH = img.naturalHeight || img.height;
-      const padding = 8; // Sedikit ruang napas agar logo tidak terpotong di tab bulat HP
+      const padding = 8;
       const maxInner = size - padding * 2;
       const scale = Math.min(maxInner / srcW, maxInner / srcH);
       const drawW = Math.round(srcW * scale);
@@ -1093,7 +1237,6 @@
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
 
-      // Export sebagai PNG agar transparansi tetap utuh & kompatibel 100% sebagai favicon laptop/iOS/Android
       const finalDataUrl = canvas.toDataURL('image/png');
       const finalBytes = estimateBase64Bytes(finalDataUrl);
 
@@ -1141,6 +1284,8 @@
     if (!state.pendingLogo) return;
 
     setButtonLoading(dom.uploadLogoConfirmBtn, true, 'Mengunggah...');
+    showAdminBusy('Mengunggah Logo & Favicon', 'Menyimpan logo website ke Google Drive...');
+
     try {
       const l = state.pendingLogo;
       const res = await API.adminUploadLogo(l.base64Data, l.mimeType, l.fileName);
@@ -1153,12 +1298,15 @@
         UI().updateFavicon(res.data.logo_url);
       }
 
+      updateAdminBusy('Memasang Logo', 'Memperbarui tampilan header & favicon...');
+      await loadDashboardData({ externalBusy: true });
+      hideAdminBusy();
       UI().showToast(res.message || 'Logo website & favicon berhasil dipasang!', 'success');
-      await loadDashboardData();
     } catch (err) {
       handleAdminError(err, 'Gagal mengunggah logo website.');
     } finally {
       setButtonLoading(dom.uploadLogoConfirmBtn, false);
+      hideAdminBusy();
     }
   }
 
@@ -1169,7 +1317,7 @@
         const res = await API.adminRemoveLogo();
         state.pendingLogo = null;
         if (UI().updateFavicon) UI().updateFavicon('');
-        UI().showToast(res.message || 'Logo kustom berhasil dihapus.', 'success');
+        return res.message || 'Logo kustom berhasil dihapus.';
       }
     );
   }
@@ -1194,14 +1342,18 @@
     }
 
     setButtonLoading(dom.savePasswordsBtn, true, 'Memperbarui...');
+    showAdminBusy('Memperbarui Password', 'Menyimpan perubahan keamanan ke server...');
+
     try {
       const res = await API.adminChangePasswords(curr, newAdm, newTeacher);
       dom.passwordForm.reset();
+      hideAdminBusy();
       UI().showToast(res.message || 'Password berhasil diperbarui.', 'success');
     } catch (err) {
       handleAdminError(err, 'Gagal memperbarui password.');
     } finally {
       setButtonLoading(dom.savePasswordsBtn, false);
+      hideAdminBusy();
     }
   }
 
@@ -1210,7 +1362,7 @@
       'Seluruh catatan riwayat pencarian kosong akan dibersihkan permanen dari database.',
       async function (confirmText) {
         const res = await API.adminClearSearchLogs(confirmText);
-        UI().showToast(res.message || 'Riwayat pencarian kosong berhasil dibersihkan.', 'success');
+        return res.message || 'Riwayat pencarian kosong berhasil dibersihkan.';
       }
     );
   }
@@ -1232,8 +1384,17 @@
     // Login Admin
     dom.adminLoginForm.addEventListener('submit', handleAdminLoginSubmit);
 
+    // Auto-HTTPS saat meninggalkan kolom URL
+    attachAutoHttpsOnBlur(dom.linkUrl);
+    attachAutoHttpsOnBlur(dom.annUrl);
+
     // Topbar Admin
-    dom.adminRefreshBtn.addEventListener('click', loadDashboardData);
+    dom.adminRefreshBtn.addEventListener('click', function () {
+      loadDashboardData({
+        busyTitle: 'Menyegarkan Data',
+        busyMessage: 'Mengambil data terbaru dari server...'
+      });
+    });
     dom.adminBackToPublicBtn.addEventListener('click', function () {
       exitAdminView(true);
     });
@@ -1279,7 +1440,7 @@
           'Hapus tautan "' + item.judul + '" secara permanen? Jika hanya ingin menonaktifkan sementara, Anda bisa mengubah statusnya menjadi Disembunyikan.',
           async function (confirmText) {
             const res = await API.adminDeleteLink(item.id, confirmText);
-            UI().showToast(res.message || 'Tautan dihapus.', 'success');
+            return res.message || 'Tautan dihapus.';
           }
         );
       } else if (action === 'edit-ann') {
@@ -1292,7 +1453,7 @@
           'Hapus jadwal pengumuman "' + item.teks + '" secara permanen?',
           async function (confirmText) {
             const res = await API.adminDeleteAnnouncement(item.id, confirmText);
-            UI().showToast(res.message || 'Pengumuman dihapus.', 'success');
+            return res.message || 'Pengumuman dihapus.';
           }
         );
       } else if (action === 'edit-chip') {
@@ -1305,13 +1466,13 @@
           'Hapus Tombol Cepat "' + item.nama + '" secara permanen?',
           async function (confirmText) {
             const res = await API.adminDeleteQuickChip(item.id, confirmText);
-            UI().showToast(res.message || 'Tombol cepat dihapus.', 'success');
+            return res.message || 'Tombol cepat dihapus.';
           }
         );
       }
     });
 
-    // Tab 4: Pengaturan, Maskot & Logo
+    // Tab 4: Pengaturan, Footer, Maskot & Logo
     dom.settingsForm.addEventListener('submit', handleSaveSettingsSubmit);
     dom.setMaskotBingkai.addEventListener('change', function () {
       const previewUrl = state.pendingMascot
