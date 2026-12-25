@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1.2.0">
+  <link rel="stylesheet" href="styles.css?v=1.3.0">
 </head>
 <body>
   <!-- Latar Dekoratif Soft Modern -->
@@ -57,7 +57,7 @@
        1. HALAMAN PUBLIK (BERSIH, TANPA TOMBOL LOGIN ADMIN)
        ======================================================================== -->
   <div id="publicView" class="public-view is-loading-blur">
-    <!-- Pita Info "Sedang Berlangsung" Berjadwal Otomatis + Teks Berjalan -->
+    <!-- Pita Info "Sedang Berlangsung" Lebar Penuh di Desktop + Teks Berjalan -->
     <div id="announcementBar" class="announcement-bar hidden" role="region" aria-label="Pengumuman sedang berlangsung">
       <div class="announcement-inner">
         <span class="live-pill">
@@ -200,7 +200,7 @@
         </button>
       </div>
 
-      <!-- Footer Bersih -->
+      <!-- Footer Bersih (Bisa Diubah dari Panel Admin) -->
       <footer class="portal-footer">
         <p id="footerSchoolText">Portal Layanan Digital SDN LAYUNGSARI 2</p>
       </footer>
@@ -304,7 +304,7 @@
       <!-- TAB 3: KELOLA TOMBOL CEPAT (QUICK CHIPS) -->
       <section id="tabPanelChips" class="admin-tab-panel" data-panel="chips">
         <div class="panel-toolbar">
-          <p class="panel-hint">Tombol jalan pintas satu ketuk di bawah kotak pencarian agar orang tua tidak perlu mengetik.</p>
+          <p class="panel-hint">Urutan Tombol Cepat ini juga menentukan urutan kelompok layanan saat pengunjung menekan <strong>Lihat Semua Layanan</strong>.</p>
           <button type="button" id="addChipBtn" class="btn btn-primary">+ Tambah Tombol Cepat</button>
         </div>
         <div id="adminChipsList" class="admin-card-list"></div>
@@ -313,10 +313,10 @@
       <!-- TAB 4: LOGO, MASKOT & TAMPILAN -->
       <section id="tabPanelAppearance" class="admin-tab-panel" data-panel="appearance">
         <div class="admin-two-col">
-          <!-- Kolom Kiri: Identitas, Tampilan & Kalimat Bubble Maskot -->
+          <!-- Kolom Kiri: Identitas, Footer & Kalimat Bubble Maskot -->
           <div class="admin-box">
-            <h3 class="box-title">Identitas &amp; Kalimat Bubble Maskot</h3>
-            <p class="box-desc">Atur teks portal serta kalimat sapaan balon maskot. Awalan waktu (<em>Selamat pagi/siang/sore/malam!</em>) tetap otomatis mengikuti jam akses pengunjung.</p>
+            <h3 class="box-title">Identitas, Footer &amp; Bubble Maskot</h3>
+            <p class="box-desc">Atur teks portal, tulisan footer bawah, serta kalimat sapaan balon maskot. Awalan waktu (<em>Selamat pagi/siang/sore/malam!</em>) tetap otomatis mengikuti jam akses pengunjung.</p>
 
             <form id="settingsForm" class="admin-form">
               <div class="form-group">
@@ -330,6 +330,11 @@
               <div class="form-group">
                 <label for="setSubjudul">Subjudul Singkat</label>
                 <input type="text" id="setSubjudul" class="form-control" maxlength="120">
+              </div>
+              <div class="form-group">
+                <label for="setFooterTeks">Teks Footer Website (Paling Bawah)</label>
+                <input type="text" id="setFooterTeks" class="form-control" maxlength="140" placeholder="Portal Layanan Digital SDN LAYUNGSARI 2">
+                <small class="field-help">Tampil rapi di bagian paling bawah halaman portal publik.</small>
               </div>
 
               <div class="form-row-inline">
@@ -659,7 +664,8 @@
 
         <div class="form-group">
           <label for="linkUrl">Alamat URL Website <span id="linkUrlReq" class="req">*</span></label>
-          <input type="url" id="linkUrl" class="form-control" placeholder="https://...">
+          <input type="text" inputmode="url" id="linkUrl" class="form-control" autocomplete="off" placeholder="Contoh: s.id/portal-nilai atau https://...">
+          <small class="field-help">Boleh langsung ketik tanpa <strong>https://</strong> — sistem otomatis melengkapinya saat disimpan.</small>
         </div>
 
         <div class="form-grid-2">
@@ -674,7 +680,7 @@
           </div>
           <div class="form-group">
             <label for="linkKategori">Label Kategori</label>
-            <input type="text" id="linkKategori" class="form-control" maxlength="40" placeholder="Contoh: Perkembangan, Berkas">
+            <input type="text" id="linkKategori" class="form-control" maxlength="40" placeholder="Contoh: Formulir, Perkembangan, Berkas">
           </div>
         </div>
 
@@ -711,7 +717,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="linkUrutan">Urutan</label>
+            <label for="linkUrutan">Urutan dalam Kategori</label>
             <input type="number" id="linkUrutan" class="form-control" min="1" value="1">
           </div>
         </div>
@@ -746,7 +752,8 @@
 
         <div class="form-group">
           <label for="annUrl">Tautan Tujuan <span class="opt">(opsional)</span></label>
-          <input type="url" id="annUrl" class="form-control" placeholder="https://... (kosongkan jika hanya info teks)">
+          <input type="text" inputmode="url" id="annUrl" class="form-control" autocomplete="off" placeholder="Contoh: s.id/daftar (kosongkan jika hanya info teks)">
+          <small class="field-help">Otomatis dilengkapi <strong>https://</strong> jika diketik tanpa awalan.</small>
         </div>
 
         <div class="form-grid-2">
@@ -793,7 +800,7 @@
         <div class="form-group">
           <label for="chipTargetKata">Kata Kunci Pencarian Target <span class="req">*</span></label>
           <input type="text" id="chipTargetKata" class="form-control" required maxlength="50" placeholder="Contoh: nilai">
-          <small class="field-help">Saat tombol diketuk, asisten otomatis mencari layanan sesuai kata kunci ini.</small>
+          <small class="field-help">Saat tombol diketuk, asisten otomatis mencari layanan sesuai kata kunci ini (sekaligus menentukan urutan kelompok di Lihat Semua Layanan).</small>
         </div>
 
         <div class="form-grid-2">
@@ -850,13 +857,27 @@
     </div>
   </div>
 
+  <!-- ========================================================================
+       4. OVERLAY ANIMASI PROSES ADMIN (SIMPAN / EDIT / HAPUS / UNGGAH)
+       ======================================================================== -->
+  <div id="adminBusyOverlay" class="admin-busy-overlay hidden" role="status" aria-live="polite" aria-label="Sedang memproses perubahan">
+    <div class="admin-busy-card">
+      <div class="admin-busy-spinner" aria-hidden="true">
+        <span class="loader-ring"></span>
+        <span class="admin-busy-dot"></span>
+      </div>
+      <strong id="adminBusyTitle" class="admin-busy-title">Memproses Perubahan</strong>
+      <p id="adminBusyMessage" class="admin-busy-message">Menyimpan data dan memperbarui tampilan...</p>
+    </div>
+  </div>
+
   <!-- Notifikasi Toast Mengambang -->
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Urutan Muat Script -->
   <script src="config.js"></script>
   <script src="api.js?v=1.1.0"></script>
-  <script src="app-public.js?v=1.2.0"></script>
-  <script src="app-admin.js?v=1.1.0"></script>
+  <script src="app-public.js?v=1.3.0"></script>
+  <script src="app-admin.js?v=1.3.0"></script>
 </body>
 </html>
